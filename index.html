@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111111">
+  <title>FIVE ROUEN CLUB</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#accueil"><span>FIVE</span><b>ROUEN</b></a>
+    <nav>
+      <a href="#accueil">ACCUEIL</a>
+      <a href="#matchs">MATCHS</a>
+      <a href="#equipe">ÉQUIPE</a>
+      <a href="#cartes">CARTES</a>
+      <a href="#classement">CLASSEMENT</a>
+    </nav>
+    <button class="menu" aria-label="Menu">☰</button>
+  </header>
+
+  <main>
+    <section id="accueil" class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">LE FOOT ENTRE POTES</p>
+        <h1>ÇA JOUE.<br><em>TOUS LES WEEK-ENDS.</em></h1>
+        <p class="lead">Organise vos matchs, compose les équipes, suis les stats et crée les cartes de tes joueurs.</p>
+        <div class="actions">
+          <a class="btn primary" href="#matchs">VOIR LES MATCHS</a>
+          <a class="btn ghost" href="#equipe">GÉRER L'ÉQUIPE</a>
+        </div>
+      </div>
+      <div class="hero-card">
+        <div class="card-top"><span>PROCHAIN MATCH</span><strong>5V5</strong></div>
+        <div class="match-date">SAM. 06 DÉC</div>
+        <div class="match-time">20:00</div>
+        <div class="match-place">LE FIVE · ROUEN</div>
+        <div class="versus"><span>TEAM<br>A</span><b>VS</b><span>TEAM<br>B</span></div>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div><strong id="statMatches">0</strong><span>MATCHS</span></div>
+      <div><strong id="statPlayers">0</strong><span>JOUEURS</span></div>
+      <div><strong id="statGoals">0</strong><span>BUTS</span></div>
+      <div><strong id="statMvp">—</strong><span>MEILLEUR GEN</span></div>
+    </section>
+
+    <section id="matchs" class="section">
+      <div class="section-head">
+        <div><p class="eyebrow">CALENDRIER</p><h2>LES MATCHS</h2></div>
+        <button class="btn primary" id="addMatch">+ CRÉER UN MATCH</button>
+      </div>
+      <div id="matchList" class="match-list"></div>
+    </section>
+
+    <section id="equipe" class="section light">
+      <div class="section-head">
+        <div><p class="eyebrow">TON GROUPE</p><h2>L'ÉQUIPE</h2></div>
+        <button class="btn dark" id="addPlayer">+ AJOUTER UN JOUEUR</button>
+      </div>
+      <div class="team-grid">
+        <div>
+          <div id="playerList" class="player-list"></div>
+        </div>
+        <div class="pitch-wrap">
+          <div class="pitch-title"><span>COMPOSITION</span><select id="formation"><option>1-2-1</option><option>2-1-1</option><option>1-2-3</option></select></div>
+          <div class="pitch" id="pitch"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="cartes" class="section">
+      <div class="section-head">
+        <div><p class="eyebrow">PLAYER ITEMS</p><h2>CARTES JOUEURS</h2></div>
+        <button class="btn primary" id="addCard">+ CRÉER UNE CARTE</button>
+      </div>
+      <div id="cardGrid" class="card-grid"></div>
+    </section>
+
+    <section id="classement" class="section light">
+      <div class="section-head"><div><p class="eyebrow">SAISON</p><h2>CLASSEMENT</h2></div></div>
+      <div id="ranking" class="ranking"></div>
+    </section>
+  </main>
+
+  <div class="modal" id="modal">
+    <div class="modal-box">
+      <button class="close" id="close">×</button>
+      <p class="eyebrow" id="modalEyebrow">NOUVEAU</p>
+      <h3 id="modalTitle">Créer</h3>
+      <form id="form"></form>
+    </div>
+  </div>
+
+  <footer>FIVE ROUEN CLUB · FOOT · POTES · COMPÉTITION</footer>
+  <script src="app.js"></script>
+</body>
+</html>
