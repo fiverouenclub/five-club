@@ -4,12 +4,13 @@ Tous les comptes nouvellement inscrits sont **Joueurs** par défaut. Le rôle Ad
 
 ## Étapes à effectuer une seule fois
 
-1. Ouvre le site : https://fiverouenclub.github.io/five-club/
-2. Clique sur **Connexion**, puis **Créer un compte**.
-3. Inscris-toi avec l'adresse e-mail que tu souhaites utiliser pour administrer le club.
-4. Si Supabase demande une confirmation, ouvre le message reçu et confirme ton adresse.
-5. Connecte-toi au [SQL Editor du projet Five Rouen Club](https://supabase.com/dashboard/project/pfapvtzhrhdkmwaulidc/sql/new).
-6. Colle cette requête et remplace `TON-EMAIL` par l'adresse exacte du compte créé :
+1. Dans [Supabase > Authentication > URL Configuration](https://supabase.com/dashboard/project/pfapvtzhrdkmwaulidc/auth/url-configuration), ajoute `https://fiverouenclub.github.io/five-club/` à la liste **Redirect URLs**, puis enregistre.
+2. Ouvre le site : https://fiverouenclub.github.io/five-club/
+3. Clique sur **Connexion**, puis **Créer un compte**.
+4. Inscris-toi avec l'adresse e-mail que tu souhaites utiliser pour administrer le club.
+5. Ouvre l'e-mail de confirmation reçu et confirme ton adresse. Tu reviendras ensuite sur le site.
+6. Connecte-toi au [SQL Editor du projet Five Rouen Club](https://supabase.com/dashboard/project/pfapvtzhrdkmwaulidc/sql/new).
+7. Colle cette requête et remplace `TON-EMAIL` par l'adresse exacte du compte créé :
 
 ```sql
 insert into private.admin_users (user_id)
@@ -19,7 +20,7 @@ where lower(email) = lower('TON-EMAIL')
 on conflict (user_id) do nothing;
 ```
 
-7. Clique sur **Run**.
-8. Déconnecte-toi du site, puis reconnecte-toi. Le badge **ADMIN** et les commandes de gestion apparaîtront.
+8. Clique sur **Run**.
+9. Déconnecte-toi du site, puis reconnecte-toi. Le badge **ADMIN** et les commandes de gestion apparaîtront.
 
 Les autres comptes resteront Joueurs. Ne communique jamais ton mot de passe ni une clé Supabase `service_role` / `secret`.
