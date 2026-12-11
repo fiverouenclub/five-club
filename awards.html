@@ -34,6 +34,7 @@ select,input{background:#111;border:1px solid #505057;color:#fff;padding:12px 13
 .auth{max-width:450px;margin:70px auto}.auth input{width:100%;margin:7px 0}.auth .btn{width:100%;margin-top:8px}
 .rank-list{display:grid;gap:8px;margin-top:16px}.rank{display:grid;grid-template-columns:42px 48px minmax(0,1fr) 64px;gap:12px;align-items:center;background:#f1f0ec;color:#111;padding:10px 12px}.rank-num{font:900 25px "Barlow Condensed",sans-serif}.rank-photo{width:44px;height:48px;object-fit:cover;object-position:top;background:#ddd}.rank-name{font-size:12px;font-weight:900;text-transform:uppercase}.rank-count{text-align:right;font:900 24px "Barlow Condensed",sans-serif}.rank-count small{display:block;font:800 8px Inter,sans-serif;color:#666}
 .admin-player{display:flex;align-items:center;gap:10px;background:#111;padding:9px;border:1px solid #333;font-size:12px}.admin-player input{width:18px;height:18px;min-height:0;accent-color:#d9ff32}.admin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:14px 0}.adjust-controls{display:flex;align-items:center;gap:6px;justify-content:flex-end}.adjust-controls button{width:30px;height:30px;border:1px solid #444;background:#17171a;color:var(--lime);font-weight:900}.adjust-controls button:disabled{opacity:.3;cursor:not-allowed}.review-row{display:grid;grid-template-columns:32px 42px minmax(0,1fr) auto;gap:9px;align-items:center;background:#f1f0ec;color:#111;padding:9px;margin-bottom:7px}.review-row .rank-photo{width:40px;height:44px}.review-row .rank-name{font-size:11px}
+.ballot-list{display:grid;gap:10px;margin-top:16px}.ballot-card{background:#111;border:1px solid #34343a;padding:13px}.ballot-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}.ballot-voter{font-size:13px;font-weight:900}.ballot-date{font-size:10px;color:#92929a;text-align:right}.ballot-choices{display:flex;flex-wrap:wrap;gap:6px}.ballot-chip{background:#262a1b;border:1px solid #465326;color:#e5ff83;padding:6px 8px;font-size:10px;font-weight:800}.ballot-empty{padding:14px;background:#111;border:1px dashed #45454b;color:#aaa;font-size:12px}
 .hidden{display:none!important}.status{font-size:12px;color:var(--muted);min-height:18px}footer{border-top:1px solid var(--line);padding-top:18px;color:#777;font-size:10px;letter-spacing:1px;text-align:center;margin-top:45px}
 @media(max-width:600px){.shell{width:calc(100% - 22px);padding-top:16px}.hero{padding-top:32px}.panel{padding:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.player{min-height:178px}.avatar{height:82px}.rank{grid-template-columns:30px 42px minmax(0,1fr) 50px;gap:8px;padding:8px}.rank-photo{width:40px;height:44px}.row .btn{flex:1}.brand{font-size:24px}}
 </style>
@@ -59,6 +60,11 @@ select,input{background:#111;border:1px solid #505057;color:#fff;padding:12px 13
 <div id="adminRoster" class="admin-grid"></div>
 <div class="row"><span id="adminRosterCount" class="muted small">0 joueur sélectionné</span><button id="saveRoster" class="btn" type="button">Enregistrer la feuille</button></div>
 <div class="row" style="margin-top:16px"><span id="voteState" class="muted small"></span><button id="toggleVote" class="btn secondary" type="button">Clôturer et vérifier</button></div>
+</section>
+<section id="ballotsPanel" class="panel hidden">
+<div class="row"><div><div class="eyebrow">VISIBILITÉ ADMINISTRATEUR</div><h2 class="section-title">Votes reçus</h2></div><span id="ballotCount" class="tag green">0 VOTE</span></div>
+<p class="muted small">Consultation privée : seuls les administrateurs voient qui a voté et les six joueurs sélectionnés par chaque membre. Les joueurs ne voient pas les bulletins des autres.</p>
+<div id="ballotList" class="ballot-list"><div class="ballot-empty">Chargement des votes…</div></div>
 </section>
 <section id="moderationPanel" class="panel hidden">
 <div class="row"><div><div class="eyebrow">CONTRÔLE ADMINISTRATEUR</div><h2 class="section-title">Vérification des votes</h2></div><span class="tag green">AVANT VALIDATION</span></div>
@@ -138,11 +144,13 @@ async function loadMatch(id){
  $("votePanel").classList.toggle("hidden",!match.awards_open||!!existingVote||roster.length<6);
  $("resultsPanel").classList.toggle("hidden",match.awards_status!=="published");
  $("moderationPanel").classList.toggle("hidden",!isAdmin||match.awards_status!=="review");
+ $("ballotsPanel").classList.toggle("hidden",!isAdmin);
  $("voteHint").textContent=existingVote?"Ton vote a bien été enregistré. Merci pour ta participation.":"Sélectionne exactement six joueurs. Chaque compte dispose d'un seul vote par match.";
  $("submitVote").disabled=true;
  status("voteStatus",existingVote?"Vote enregistré — impossible de voter une deuxième fois.":"");
  $("resultsTag").textContent=match.awards_status==="published"?"VALIDÉ · OFFICIEL":"RÉSULTATS MASQUÉS";
  renderRoster();renderVotePlayers();
+ if(isAdmin)await loadBallots();
  if(isAdmin||match.awards_status==="published")await loadResults();
 }
 function renderRoster(){
@@ -177,6 +185,36 @@ async function loadResults(){
  };
  $("rankList").innerHTML=results.map((p,i)=>renderRow(p,i,false)).join("")||"<div class='notice'>Aucun joueur inscrit sur la feuille de match pour le moment.</div>";
  $("moderationList").innerHTML=results.map((p,i)=>renderRow(p,i,true)).join("")||"<div class='notice'>Aucun joueur inscrit sur la feuille de match pour le moment.</div>";
+}
+async function loadBallots(){
+ if(!isAdmin||!match)return;
+ $("ballotList").innerHTML="<div class='ballot-empty'>Chargement des votes…</div>";
+ const {data:votes,error}=await db.from("match_awards_votes")
+  .select("id,voter_id,player_ids,created_at")
+  .eq("match_id",match.id)
+  .order("created_at",{ascending:false});
+ if(error){
+  $("ballotCount").textContent="ERREUR";
+  $("ballotList").innerHTML="<div class='ballot-empty'>Impossible de charger les bulletins : "+esc(error.message)+"</div>";
+  return;
+ }
+ const voterIds=[...new Set((votes||[]).map(v=>v.voter_id))];
+ let profileById={};
+ if(voterIds.length){
+  const {data:members,error:profilesError}=await db.from("profiles").select("id,display_name").in("id",voterIds);
+  if(!profilesError)profileById=Object.fromEntries((members||[]).map(p=>[p.id,p.display_name]));
+ }
+ $("ballotCount").textContent=(votes||[]).length+" VOTE"+((votes||[]).length>1?"S":"");
+ if(!votes||!votes.length){
+  $("ballotList").innerHTML="<div class='ballot-empty'>Aucun vote reçu pour ce match pour le moment.</div>";
+  return;
+ }
+ const playerById=Object.fromEntries(players.map(p=>[p.id,p.display_name]));
+ $("ballotList").innerHTML=votes.map((vote,index)=>{
+  const voter=profileById[vote.voter_id]||("Membre "+String(vote.voter_id).slice(0,8));
+  const choices=(vote.player_ids||[]).map((id,i)=>"<span class='ballot-chip'>"+(i+1)+". "+esc(playerById[id]||"Joueur inconnu")+"</span>").join("");
+  return "<article class='ballot-card'><div class='ballot-head'><div><div class='ballot-voter'>"+esc(voter)+"</div><div class='muted small'>Bulletin n°"+(votes.length-index)+"</div></div><div class='ballot-date'>"+esc(dateLabel(vote.created_at))+"</div></div><div class='ballot-choices'>"+choices+"</div></article>";
+ }).join("");
 }
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();status("authStatus","Connexion en cours…");
