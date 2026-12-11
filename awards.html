@@ -157,12 +157,17 @@ function renderVotePlayers(){
 }
 async function loadResults(){
  const {data,error}=await db.rpc("get_match_awards_results",{p_match_id:match.id});
- if(error){$("rankList").innerHTML="<div class='notice'>Impossible de charger le classement : "+esc(error.message)+"</div>";return;}
+ if(error){$("rankList").innerHTML="<div class='notice'>Impossible de charger le classement : "+esc(error.message)+"</div>";$("moderationList").innerHTML="";return;}
  results=data||[];
- $("rankList").innerHTML=results.map((p,i)=>{
+ const renderRow=(p,i,moderate)=>{
   const photo=photoUrl(p.card_photo_path||p.photo_path);
-  return "<div class='rank'><div class='rank-num'>"+(i+1<10?"0":"")+(i+1)+"</div>"+(photo?"<img class='rank-photo' src='"+esc(photo)+"' alt=''>":"<div class='rank-photo'></div>")+"<div class='rank-name'>"+esc(p.display_name)+"</div><div class='rank-count'>"+p.vote_count+"<small>VOTE"+(Number(p.vote_count)>1?"S":"")+"</small></div></div>";
- }).join("")||"<div class='notice'>Aucun joueur inscrit sur la feuille de match pour le moment.</div>";
+  const image=photo?"<img class='rank-photo' src='"+esc(photo)+"' alt=''>":"<div class='rank-photo'></div>";
+  const count=Number(p.vote_count)||0;
+  if(moderate)return "<div class='review-row'><div class='rank-num'>"+(i+1<10?"0":"")+(i+1)+"</div>"+image+"<div class='rank-name'>"+esc(p.display_name)+"<div style='font-size:9px;color:#666;font-weight:600;margin-top:4px'>"+count+" vote"+(count>1?"s":"")+" · ajustement "+(Number(p.manual_adjustment)>0?"+":"")+(Number(p.manual_adjustment)||0)+"</div></div><div class='adjust-controls'><button type='button' data-adjust='-1' data-player='"+p.player_id+"' "+(count<=0?"disabled":"")+" aria-label='Retirer un vote'>−</button><button type='button' data-adjust='1' data-player='"+p.player_id+"' aria-label='Ajouter un vote'>+</button></div></div>";
+  return "<div class='rank'><div class='rank-num'>"+(i+1<10?"0":"")+(i+1)+"</div>"+image+"<div class='rank-name'>"+esc(p.display_name)+"</div><div class='rank-count'>"+count+"<small>VOTE"+(count>1?"S":"")+"</small></div></div>";
+ };
+ $("rankList").innerHTML=results.map((p,i)=>renderRow(p,i,false)).join("")||"<div class='notice'>Aucun joueur inscrit sur la feuille de match pour le moment.</div>";
+ $("moderationList").innerHTML=results.map((p,i)=>renderRow(p,i,true)).join("")||"<div class='notice'>Aucun joueur inscrit sur la feuille de match pour le moment.</div>";
 }
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();status("authStatus","Connexion en cours…");
@@ -208,13 +213,38 @@ $("saveRoster").addEventListener("click",async()=>{
  await loadMatch(match.id);
 });
 $("toggleVote").addEventListener("click",async()=>{
- if(!isAdmin||!match)return;
- if(match.awards_open&&roster.length<6){alert("Enregistre d'abord au moins six joueurs sur la feuille de match.");return;}
- const {error}=await db.from("matches").update({awards_open:!match.awards_open}).eq("id",match.id);
+ if(!isAdmin||!match||match.awards_status==="published")return;
+ let next;
+ if(match.awards_status==="open"){
+  if(roster.length<6){alert("Enregistre d’abord au moins six joueurs sur la feuille de match.");return;}
+  if(!confirm("Clôturer les votes et passer à la vérification ? Les joueurs ne pourront plus voter."))return;
+  next="review";
+ }else{
+  if(!confirm("Rouvrir les votes ? Les utilisateurs pourront encore voter jusqu’à la prochaine clôture."))return;
+  next="open";
+ }
+ const {error}=await db.rpc("set_match_awards_status",{p_match_id:match.id,p_status:next});
  if(error){alert(error.message);return;}
- match.awards_open=!match.awards_open;
- matches=matches.map(m=>m.id===match.id?match:m);
- renderRoster();await loadMatch(match.id);
+ match.awards_status=next;match.awards_open=next==="open";matches=matches.map(m=>m.id===match.id?match:m);
+ await loadMatch(match.id);
+});
+$("moderationList").addEventListener("click",async e=>{
+ const button=e.target.closest("[data-adjust]");if(!button||!isAdmin||!match||match.awards_status!=="review")return;
+ button.disabled=true;
+ const {error}=await db.rpc("adjust_match_award_vote",{p_match_id:match.id,p_player_id:button.dataset.player,p_delta:Number(button.dataset.adjust)});
+ if(error){alert(error.message);button.disabled=false;return;}
+ await loadResults();
+});
+$("publishAwards").addEventListener("click",async()=>{
+ if(!isAdmin||!match||match.awards_status!=="review")return;
+ if(!confirm("Valider définitivement et publier le classement de ce match ? Cette action ne pourra pas être annulée."))return;
+ $("publishAwards").disabled=true;
+ const {error}=await db.rpc("set_match_awards_status",{p_match_id:match.id,p_status:"published"});
+ $("publishAwards").disabled=false;
+ if(error){alert(error.message);return;}
+ match.awards_status="published";match.awards_open=false;matches=matches.map(m=>m.id===match.id?match:m);
+ await loadMatch(match.id);
+ alert("Les résultats PLAYER AWARDS sont maintenant officiels !");
 });
 db.auth.onAuthStateChange((_event,session)=>{if(session&&session.user&&!user){user=session.user;boot();}});
 boot();
