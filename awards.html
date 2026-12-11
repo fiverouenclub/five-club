@@ -145,7 +145,7 @@ async function loadClub(){
 }
 async function loadMatch(id){
  match=matches.find(m=>m.id===id)||null;
- selected=new Set();existingVote=null;results=[];roster=[];
+ selected=new Set();existingVote=null;results=[];roster=[];proxySelected=new Set();
  if(!match)return;
  $("matchMeta").textContent=dateLabel(match.starts_at)+" · "+(match.venue||"Terrain à confirmer")+" · "+match.team_a+" "+(match.score_a==null?"-":match.score_a+"–"+match.score_b)+" "+match.team_b;
  const [rosterRes,voteRes]=await Promise.all([
@@ -227,6 +227,7 @@ async function loadBallots(){
  $("ballotCount").textContent=(votes||[]).length+" VOTE"+((votes||[]).length>1?"S":"");
  if(!votes||!votes.length){
   $("ballotList").innerHTML="<div class='ballot-empty'>Aucun vote reçu pour ce match pour le moment.</div>";
+  renderProxyForm();
   return;
  }
  const playerById=Object.fromEntries(players.map(p=>[p.id,p.display_name]));
