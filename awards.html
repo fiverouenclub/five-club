@@ -66,6 +66,18 @@ select,input{background:#111;border:1px solid #505057;color:#fff;padding:12px 13
 <p class="muted small">Consultation privée : seuls les administrateurs voient qui a voté et les six joueurs sélectionnés par chaque membre. Les joueurs ne voient pas les bulletins des autres.</p>
 <div id="ballotList" class="ballot-list"><div class="ballot-empty">Chargement des votes…</div></div>
 </section>
+<section id="proxyVotePanel" class="panel hidden">
+<div class="row"><div><div class="eyebrow">ACTION ADMINISTRATEUR</div><h2 class="section-title">Ajouter un bulletin</h2></div><span class="tag green">AU NOM D'UN MEMBRE</span></div>
+<p class="muted small">Si un membre n'arrive pas à voter, tu peux enregistrer ses six choix à sa place. Si un bulletin existe déjà, il sera remplacé. Cette action est réservée aux administrateurs et conservée dans un historique.</p>
+<div style="display:grid;gap:12px;margin-top:14px">
+<label class="muted small" for="proxyMember">Membre concerné</label>
+<select id="proxyMember" style="width:100%"><option value="">Choisir un membre…</option></select>
+<div id="proxyExistingNotice" class="notice hidden"></div>
+<div class="row"><strong class="small">Sélectionne les 6 joueurs</strong><span id="proxyCount" class="tag green">0 / 6</span></div>
+<div id="proxyPlayerGrid" class="admin-grid"></div>
+<div class="row"><span id="proxyStatus" class="status"></span><button id="saveProxyVote" class="btn" type="button" disabled>Enregistrer le bulletin</button></div>
+</div>
+</section>
 <section id="moderationPanel" class="panel hidden">
 <div class="row"><div><div class="eyebrow">CONTRÔLE ADMINISTRATEUR</div><h2 class="section-title">Vérification des votes</h2></div><span class="tag green">AVANT VALIDATION</span></div>
 <p class="muted small">Ajuste le total de chaque joueur avec + ou −. Chaque clic ajoute ou retire un vote manuel. Les votes originaux restent conservés.</p>
@@ -94,7 +106,7 @@ const SUPABASE_KEY = "sb_publishable_qT5koXMnrBfZKPV9NOU3bw_cdPHFcZZ";
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 let user = null, isAdmin = false, profile = null, players = [], matches = [], match = null;
-let roster = [], selected = new Set(), adminRoster = new Set(), existingVote = null, results = [];
+let roster = [], selected = new Set(), adminRoster = new Set(), existingVote = null, results = [], members = [], ballots = [], proxySelected = new Set();
 const positions = {GK:"GARDIEN",DEF:"DÉFENSEUR",MID:"MILIEU",ATT:"ATTAQUANT"};
 function esc(value){return String(value == null ? "" : value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function dateLabel(value){if(!value)return "";return new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeStyle:"short"}).format(new Date(value));}
@@ -118,6 +130,12 @@ async function loadClub(){
  ]);
  if(playersRes.error||matchesRes.error){$("emptyState").classList.remove("hidden");$("emptyState").innerHTML="<h2 class='section-title'>Chargement impossible</h2><p class='muted small'>"+esc((playersRes.error||matchesRes.error).message)+"</p>";return;}
  isAdmin=!!adminRes.data;profile=profileRes.data;players=playersRes.data||[];matches=matchesRes.data||[];
+ if(isAdmin){
+  const {data:memberRows,error:memberError}=await db.from("profiles").select("id,display_name").order("display_name");
+  if(memberError){console.warn("Impossible de charger la liste des membres",memberError);members=[];}
+  else members=memberRows||[];
+  $("proxyMember").innerHTML="<option value=''>Choisir un membre…</option>"+members.map(m=>"<option value='"+m.id+"'>"+esc(m.display_name||"Membre")+"</option>").join("");
+ }
  $("userLabel").textContent=(profile&&profile.display_name?profile.display_name:user.email||"JOUEUR")+(isAdmin?" · ADMIN":"");
  $("matchSelect").innerHTML=matches.map(m=>"<option value='"+m.id+"'>"+esc(m.title)+" · "+new Date(m.starts_at).toLocaleDateString("fr-FR")+"</option>").join("");
  if(!matches.length){$("emptyState").classList.remove("hidden");$("adminPanel").classList.add("hidden");$("votePanel").classList.add("hidden");$("resultsPanel").classList.add("hidden");return;}
@@ -145,6 +163,7 @@ async function loadMatch(id){
  $("resultsPanel").classList.toggle("hidden",match.awards_status!=="published");
  $("moderationPanel").classList.toggle("hidden",!isAdmin||match.awards_status!=="review");
  $("ballotsPanel").classList.toggle("hidden",!isAdmin);
+ $("proxyVotePanel").classList.toggle("hidden",!isAdmin||match.awards_status==="published");
  $("voteHint").textContent=existingVote?"Ton vote a bien été enregistré. Merci pour ta participation.":"Sélectionne exactement six joueurs. Chaque compte dispose d'un seul vote par match.";
  $("submitVote").disabled=true;
  status("voteStatus",existingVote?"Vote enregistré — impossible de voter une deuxième fois.":"");
@@ -198,6 +217,7 @@ async function loadBallots(){
   $("ballotList").innerHTML="<div class='ballot-empty'>Impossible de charger les bulletins : "+esc(error.message)+"</div>";
   return;
  }
+ ballots=votes||[];
  const voterIds=[...new Set((votes||[]).map(v=>v.voter_id))];
  let profileById={};
  if(voterIds.length){
@@ -215,6 +235,18 @@ async function loadBallots(){
   const choices=(vote.player_ids||[]).map((id,i)=>"<span class='ballot-chip'>"+(i+1)+". "+esc(playerById[id]||"Joueur inconnu")+"</span>").join("");
   return "<article class='ballot-card'><div class='ballot-head'><div><div class='ballot-voter'>"+esc(voter)+"</div><div class='muted small'>Bulletin n°"+(votes.length-index)+"</div></div><div class='ballot-date'>"+esc(dateLabel(vote.created_at))+"</div></div><div class='ballot-choices'>"+choices+"</div></article>";
  }).join("");
+ renderProxyForm();
+}
+function renderProxyForm(){
+ if(!isAdmin||!match)return;
+ const voterId=$("proxyMember").value;
+ const existing=ballots.find(v=>v.voter_id===voterId);
+ $("proxyExistingNotice").classList.toggle("hidden",!existing);
+ $("proxyExistingNotice").textContent=existing?"Ce membre a déjà voté. En enregistrant, tu remplaceras son bulletin actuel.":"Aucun bulletin enregistré pour ce membre : tu vas en créer un nouveau.";
+ const eligible=roster;
+ $("proxyPlayerGrid").innerHTML=eligible.map(p=>"<label class='admin-player'><input type='checkbox' data-proxy-player='"+p.id+"' "+(proxySelected.has(p.id)?"checked":"")+"><span>"+esc(p.display_name)+"</span><small class='muted'>"+esc(positions[p.position]||p.position||"")+"</small></label>").join("")||"<div class='ballot-empty'>Aucun joueur sur la feuille de match.</div>";
+ $("proxyCount").textContent=proxySelected.size+" / 6";
+ $("saveProxyVote").disabled=!voterId||proxySelected.size!==6||eligible.length<6;
 }
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();status("authStatus","Connexion en cours…");
@@ -273,6 +305,36 @@ $("toggleVote").addEventListener("click",async()=>{
  const {error}=await db.rpc("set_match_awards_status",{p_match_id:match.id,p_status:next});
  if(error){alert(error.message);return;}
  match.awards_status=next;match.awards_open=next==="open";matches=matches.map(m=>m.id===match.id?match:m);
+ await loadMatch(match.id);
+});
+$("proxyMember").addEventListener("change",()=>{
+ const voterId=$("proxyMember").value;
+ const existing=ballots.find(v=>v.voter_id===voterId);
+ proxySelected=new Set(existing&&Array.isArray(existing.player_ids)?existing.player_ids:[]);
+ renderProxyForm();
+});
+$("proxyPlayerGrid").addEventListener("change",e=>{
+ const input=e.target.closest("[data-proxy-player]");if(!input)return;
+ const id=input.dataset.proxyPlayer;
+ if(input.checked){if(proxySelected.size<6)proxySelected.add(id);else input.checked=false;}
+ else proxySelected.delete(id);
+ renderProxyForm();
+});
+$("saveProxyVote").addEventListener("click",async()=>{
+ const voterId=$("proxyMember").value;
+ if(!isAdmin||!match||!voterId||proxySelected.size!==6)return;
+ const existing=ballots.find(v=>v.voter_id===voterId);
+ const voterName=members.find(m=>m.id===voterId)?.display_name||"ce membre";
+ const message=existing
+  ?"Remplacer le bulletin déjà enregistré de "+voterName+" par ces six choix ?"
+  :"Enregistrer ce bulletin au nom de "+voterName+" ?";
+ if(!confirm(message))return;
+ $("saveProxyVote").disabled=true;status("proxyStatus","Enregistrement du bulletin…");
+ const {error}=await db.rpc("admin_submit_match_awards_vote",{
+  p_match_id:match.id,p_voter_id:voterId,p_player_ids:Array.from(proxySelected)
+ });
+ if(error){status("proxyStatus",error.message);renderProxyForm();return;}
+ status("proxyStatus","Bulletin enregistré au nom de "+voterName+".");
  await loadMatch(match.id);
 });
 $("moderationList").addEventListener("click",async e=>{
