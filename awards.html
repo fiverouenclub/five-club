@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101012">
+<title>PLAYER AWARDS — FIVE ROUEN CLUB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101012;--panel:#1a1a1e;--line:#303036;--lime:#d9ff32;--muted:#a6a6ad;--white:#f5f5f1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0%,#26321b 0,transparent 34%),var(--bg);color:var(--white);font-family:Inter,Arial,sans-serif;min-height:100vh}
+button,input,select{font:inherit}button{cursor:pointer}.shell{width:min(1120px,calc(100% - 32px));margin:auto;padding:28px 0 64px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding-bottom:18px}
+.brand{font:900 28px "Barlow Condensed",sans-serif;letter-spacing:-.5px}.brand span{color:var(--lime)}.back{color:var(--muted);font-size:12px;text-decoration:none}.back:hover{color:var(--lime)}
+.hero{padding:42px 0 26px}.eyebrow{font-size:10px;font-weight:900;letter-spacing:2px;color:var(--lime)}h1{font:900 clamp(48px,8vw,82px)/.86 "Barlow Condensed",sans-serif;letter-spacing:-2px;margin:12px 0 14px;text-transform:uppercase}.hero p{color:#aaa;line-height:1.6;max-width:620px;margin:0}
+.panel{background:linear-gradient(145deg,#202024,#17171a);border:1px solid #3a3a40;padding:22px;border-radius:4px;margin:18px 0;box-shadow:0 12px 36px #0004}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.muted{color:var(--muted)}.small{font-size:12px}.tag{display:inline-flex;align-items:center;gap:6px;border:1px solid #515151;padding:6px 9px;font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}.tag.green{border-color:#728b20;color:var(--lime)}
+select,input{background:#111;border:1px solid #505057;color:#fff;padding:12px 13px;border-radius:2px;min-height:44px}select{min-width:min(100%,340px)}
+.btn{border:0;background:var(--lime);color:#111;padding:13px 18px;font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase;min-height:44px}.btn:disabled{opacity:.35;cursor:not-allowed}.btn.secondary{background:transparent;color:#fff;border:1px solid #555}.btn.danger{background:#5b2020;color:#fff}.btn:hover:not(:disabled){filter:brightness(1.08)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:18px}
+.player{position:relative;background:#f1f0ec;color:#111;border:2px solid #c9c9c2;padding:10px;min-height:190px;text-align:center;transition:.15s;cursor:pointer;overflow:hidden}
+.player.selected{border:2px solid var(--lime);box-shadow:0 0 0 2px #d9ff3240;background:#f8ffe5}
+.player input{position:absolute;opacity:0;pointer-events:none}
+.avatar{width:78px;height:88px;margin:0 auto 8px;background:#d7d7d1;display:grid;place-items:center;overflow:hidden;color:#555;font:900 25px "Barlow Condensed",sans-serif}
+.avatar img{width:100%;height:100%;object-fit:cover;object-position:top}
+.player-name{font-weight:900;font-size:12px;line-height:1.25;text-transform:uppercase;overflow-wrap:anywhere}.position{font-size:9px;color:#666;font-weight:800;letter-spacing:1px;margin-top:5px}
+.tick{position:absolute;right:8px;top:8px;background:#111;color:var(--lime);width:22px;height:22px;display:grid;place-items:center;font-size:13px;font-weight:900}
+.player:not(.selected) .tick{background:#d7d7d1;color:#777}
+.section-title{font:800 28px "Barlow Condensed",sans-serif;text-transform:uppercase;margin:0 0 6px}
+.progress{height:5px;background:#38383d;margin-top:12px}.progress span{display:block;height:100%;background:var(--lime);width:0;transition:.2s}
+.notice{padding:14px;background:#25251e;border-left:3px solid var(--lime);color:#ddd;font-size:12px;line-height:1.6;margin:14px 0}
+.auth{max-width:450px;margin:70px auto}.auth input{width:100%;margin:7px 0}.auth .btn{width:100%;margin-top:8px}
+.rank-list{display:grid;gap:8px;margin-top:16px}.rank{display:grid;grid-template-columns:42px 48px minmax(0,1fr) 64px;gap:12px;align-items:center;background:#f1f0ec;color:#111;padding:10px 12px}.rank-num{font:900 25px "Barlow Condensed",sans-serif}.rank-photo{width:44px;height:48px;object-fit:cover;object-position:top;background:#ddd}.rank-name{font-size:12px;font-weight:900;text-transform:uppercase}.rank-count{text-align:right;font:900 24px "Barlow Condensed",sans-serif}.rank-count small{display:block;font:800 8px Inter,sans-serif;color:#666}
+.admin-player{display:flex;align-items:center;gap:10px;background:#111;padding:9px;border:1px solid #333;font-size:12px}.admin-player input{width:18px;height:18px;min-height:0;accent-color:#d9ff32}.admin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:14px 0}
+.hidden{display:none!important}.status{font-size:12px;color:var(--muted);min-height:18px}footer{border-top:1px solid var(--line);padding-top:18px;color:#777;font-size:10px;letter-spacing:1px;text-align:center;margin-top:45px}
+@media(max-width:600px){.shell{width:calc(100% - 22px);padding-top:16px}.hero{padding-top:32px}.panel{padding:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.player{min-height:178px}.avatar{height:82px}.rank{grid-template-columns:30px 42px minmax(0,1fr) 50px;gap:8px;padding:8px}.rank-photo{width:40px;height:44px}.row .btn{flex:1}.brand{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header><div class="brand">FIVE <span>ROUEN</span> CLUB</div><a class="back" href="./">← RETOUR AU CLUB</a></header>
+<section class="hero"><div class="eyebrow">THE PEOPLE'S CHOICE</div><h1>PLAYER<br><span style="color:var(--lime)">AWARDS</span></h1><p>À chaque match, choisis les six joueurs qui t'ont le plus impressionné. Les votes sont comptabilisés automatiquement pour élire les joueurs du match.</p></section>
+<div id="auth" class="panel auth hidden">
+<h2 class="section-title">Connexion requise</h2><p class="muted small">Connecte-toi avec ton compte Five Rouen Club pour voter.</p>
+<form id="loginForm"><input id="email" type="email" placeholder="Adresse e-mail" autocomplete="username" required><input id="password" type="password" placeholder="Mot de passe" autocomplete="current-password" required><button class="btn" type="submit">Se connecter</button></form><div id="authStatus" class="status"></div>
+</div>
+<main id="app" class="hidden">
+<section class="panel">
+<div class="row"><div><div class="eyebrow">ÉDITION DU VOTE</div><h2 class="section-title">Choisis ton match</h2></div><span id="userLabel" class="tag">JOUEUR</span></div>
+<div class="row" style="margin-top:14px"><select id="matchSelect" aria-label="Choisir un match"></select><button id="refreshBtn" class="btn secondary" type="button">Actualiser</button></div>
+<div id="matchMeta" class="muted small" style="margin-top:12px"></div>
+</section>
+<div id="emptyState" class="panel hidden"><h2 class="section-title">Pas encore de vote disponible</h2><p class="muted small">Un administrateur doit enregistrer un match terminé et sélectionner les joueurs qui y ont participé.</p></div>
+<section id="adminPanel" class="panel hidden">
+<div class="row"><div><div class="eyebrow">ESPACE ADMINISTRATEUR</div><h2 class="section-title">Feuille de match</h2></div><span class="tag green">ADMIN</span></div>
+<p class="muted small">Coche uniquement les joueurs présents sur ce match. La sélection doit contenir au moins six joueurs pour lancer le vote.</p>
+<div id="adminRoster" class="admin-grid"></div>
+<div class="row"><span id="adminRosterCount" class="muted small">0 joueur sélectionné</span><button id="saveRoster" class="btn" type="button">Enregistrer la feuille</button></div>
+<div class="row" style="margin-top:16px"><span id="voteState" class="muted small"></span><button id="toggleVote" class="btn secondary" type="button">Fermer le vote</button></div>
+</section>
+<section id="votePanel" class="panel hidden">
+<div class="row"><div><div class="eyebrow">TON TOP 6</div><h2 class="section-title">Les joueurs du match</h2></div><span id="selectionCount" class="tag green">0 / 6</span></div>
+<p id="voteHint" class="muted small">Sélectionne exactement six joueurs. Chaque compte dispose d'un seul vote par match.</p>
+<div class="progress"><span id="progressBar"></span></div>
+<div id="playerGrid" class="grid"></div>
+<div class="row" style="margin-top:20px"><span id="voteStatus" class="status"></span><button id="submitVote" class="btn" type="button" disabled>Valider mon top 6</button></div>
+</section>
+<section id="resultsPanel" class="panel hidden">
+<div class="row"><div><div class="eyebrow">LE CLASSEMENT</div><h2 class="section-title">Résultats des votes</h2></div><span id="resultsTag" class="tag">EN DIRECT</span></div>
+<p class="muted small">Classement calculé selon le nombre de votes reçus par chaque joueur.</p><div id="rankList" class="rank-list"></div>
+</section>
+</main>
+<footer>FIVE ROUEN CLUB · PLAYER AWARDS · FAIR PLAY ONLY</footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://pfapvtzhrhdkmwaulidc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_qT5koXMnrBfZKPV9NOU3bw_cdPHFcZZ";
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+let user = null, isAdmin = false, profile = null, players = [], matches = [], match = null;
+let roster = [], selected = new Set(), adminRoster = new Set(), existingVote = null, results = [];
+const positions = {GK:"GARDIEN",DEF:"DÉFENSEUR",MID:"MILIEU",ATT:"ATTAQUANT"};
+function esc(value){return String(value == null ? "" : value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function dateLabel(value){if(!value)return "";return new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeStyle:"short"}).format(new Date(value));}
+function photoUrl(path){if(!path)return "";return db.storage.from("player-photos").getPublicUrl(path).data.publicUrl;}
+function initials(name){return String(name||"J").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();}
+function status(el,msg){$(el).textContent=msg||"";}
+async function boot(){
+ const {data,error}=await db.auth.getSession();
+ if(error) console.warn(error);
+ user=data.session && data.session.user ? data.session.user : null;
+ if(!user){$("auth").classList.remove("hidden");$("app").classList.add("hidden");return;}
+ $("auth").classList.add("hidden");$("app").classList.remove("hidden");
+ await loadClub();
+}
+async function loadClub(){
+ const [adminRes,profileRes,playersRes,matchesRes]=await Promise.all([
+  db.rpc("current_user_is_admin"),
+  db.from("profiles").select("display_name").eq("id",user.id).maybeSingle(),
+  db.from("players").select("id,display_name,position,photo_path,card_photo_path").order("display_name"),
+  db.from("matches").select("id,title,starts_at,venue,format,team_a,team_b,score_a,score_b,status,awards_open").eq("status","completed").order("starts_at",{ascending:false})
+ ]);
+ if(playersRes.error||matchesRes.error){$("emptyState").classList.remove("hidden");$("emptyState").innerHTML="<h2 class='section-title'>Chargement impossible</h2><p class='muted small'>"+esc((playersRes.error||matchesRes.error).message)+"</p>";return;}
+ isAdmin=!!adminRes.data;profile=profileRes.data;players=playersRes.data||[];matches=matchesRes.data||[];
+ $("userLabel").textContent=(profile&&profile.display_name?profile.display_name:user.email||"JOUEUR")+(isAdmin?" · ADMIN":"");
+ $("matchSelect").innerHTML=matches.map(m=>"<option value='"+m.id+"'>"+esc(m.title)+" · "+new Date(m.starts_at).toLocaleDateString("fr-FR")+"</option>").join("");
+ if(!matches.length){$("emptyState").classList.remove("hidden");$("adminPanel").classList.add("hidden");$("votePanel").classList.add("hidden");$("resultsPanel").classList.add("hidden");return;}
+ $("emptyState").classList.add("hidden");
+ $("matchSelect").value=matches[0].id;
+ await loadMatch(matches[0].id);
+}
+async function loadMatch(id){
+ match=matches.find(m=>m.id===id)||null;
+ selected=new Set();existingVote=null;results=[];roster=[];
+ if(!match)return;
+ $("matchMeta").textContent=dateLabel(match.starts_at)+" · "+(match.venue||"Terrain à confirmer")+" · "+match.team_a+" "+(match.score_a==null?"-":match.score_a+"–"+match.score_b)+" "+match.team_b;
+ const [rosterRes,voteRes]=await Promise.all([
+  db.from("match_players").select("player_id").eq("match_id",id),
+  db.from("match_awards_votes").select("id,player_ids").eq("match_id",id).eq("voter_id",user.id).maybeSingle()
+ ]);
+ if(rosterRes.error||voteRes.error){status("voteStatus",(rosterRes.error||voteRes.error).message);return;}
+ const rosterIds=(rosterRes.data||[]).map(x=>x.player_id);
+ roster=players.filter(p=>rosterIds.includes(p.id));
+ existingVote=voteRes.data;
+ if(existingVote)selected=new Set(existingVote.player_ids||[]);
+ adminRoster=new Set(rosterIds);
+ $("adminPanel").classList.toggle("hidden",!isAdmin);
+ $("votePanel").classList.toggle("hidden",!match.awards_open||!!existingVote||roster.length<6);
+ $("resultsPanel").classList.toggle("hidden",!(existingVote||!match.awards_open||isAdmin));
+ $("voteHint").textContent=existingVote?"Ton vote a bien été enregistré. Merci pour ta participation.":"Sélectionne exactement six joueurs. Chaque compte dispose d'un seul vote par match.";
+ $("submitVote").disabled=true;
+ status("voteStatus",existingVote?"Vote enregistré — impossible de voter une deuxième fois.":"");
+ $("resultsTag").textContent=match.awards_open?"EN DIRECT":"VOTE CLOS";
+ renderRoster();renderVotePlayers();
+ if(existingVote||!match.awards_open||isAdmin)await loadResults();
+}
+function renderRoster(){
+ if(!isAdmin||!match)return;
+ $("adminRoster").innerHTML=players.map(p=>"<label class='admin-player'><input type='checkbox' data-admin-player='"+p.id+"' "+(adminRoster.has(p.id)?"checked":"")+"><span>"+esc(p.display_name)+"</span><small class='muted'>"+esc(positions[p.position]||p.position||"")+"</small></label>").join("");
+ $("adminRosterCount").textContent=adminRoster.size+" joueur"+(adminRoster.size>1?"s":"")+" sélectionné"+(adminRoster.size>1?"s":"");
+ $("voteState").textContent=match.awards_open?"Vote ouvert":"Vote fermé";
+ $("toggleVote").textContent=match.awards_open?"Fermer le vote":"Ouvrir le vote";
+}
+function renderVotePlayers(){
+ const canVote=match&&match.awards_open&&!existingVote&&roster.length>=6;
+ $("votePanel").classList.toggle("hidden",!canVote);
+ $("selectionCount").textContent=selected.size+" / 6";
+ $("progressBar").style.width=(selected.size/6*100)+"%";
+ $("playerGrid").innerHTML=roster.map(p=>{
+  const on=selected.has(p.id),photo=photoUrl(p.card_photo_path||p.photo_path);
+  return "<label class='player "+(on?"selected":"")+"' data-player-card='"+p.id+"'><input type='checkbox' "+(on?"checked":"")+" "+(!canVote?"disabled":"")+"><span class='tick'>"+(on?"✓":"+ ")+"</span><div class='avatar'>"+(photo?"<img src='"+esc(photo)+"' alt=''>":esc(initials(p.display_name)))+"</div><div class='player-name'>"+esc(p.display_name)+"</div><div class='position'>"+esc(positions[p.position]||p.position||"JOUEUR")+"</div></label>";
+ }).join("");
+ $("submitVote").disabled=selected.size!==6;
+}
+async function loadResults(){
+ const {data,error}=await db.rpc("get_match_awards_results",{p_match_id:match.id});
+ if(error){$("rankList").innerHTML="<div class='notice'>Impossible de charger le classement : "+esc(error.message)+"</div>";return;}
+ results=data||[];
+ $("rankList").innerHTML=results.map((p,i)=>{
+  const photo=photoUrl(p.card_photo_path||p.photo_path);
+  return "<div class='rank'><div class='rank-num'>"+(i+1<10?"0":"")+(i+1)+"</div>"+(photo?"<img class='rank-photo' src='"+esc(photo)+"' alt=''>":"<div class='rank-photo'></div>")+"<div class='rank-name'>"+esc(p.display_name)+"</div><div class='rank-count'>"+p.vote_count+"<small>VOTE"+(Number(p.vote_count)>1?"S":"")+"</small></div></div>";
+ }).join("")||"<div class='notice'>Aucun joueur inscrit sur la feuille de match pour le moment.</div>";
+}
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();status("authStatus","Connexion en cours…");
+ const {error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+ if(error){status("authStatus",error.message);return;}
+ await boot();
+});
+$("matchSelect").addEventListener("change",e=>loadMatch(e.target.value));
+$("refreshBtn").addEventListener("click",loadClub);
+$("playerGrid").addEventListener("click",e=>{
+ const card=e.target.closest("[data-player-card]");if(!card||existingVote||!match.awards_open)return;
+ const id=card.dataset.playerCard;
+ if(selected.has(id))selected.delete(id);else if(selected.size<6)selected.add(id);
+ renderVotePlayers();
+});
+$("submitVote").addEventListener("click",async()=>{
+ if(selected.size!==6||!match)return;
+ $("submitVote").disabled=true;status("voteStatus","Enregistrement du vote…");
+ const {error}=await db.from("match_awards_votes").insert({match_id:match.id,voter_id:user.id,player_ids:Array.from(selected)});
+ if(error){status("voteStatus",error.code==="23505"?"Tu as déjà voté pour ce match.":error.message);$("submitVote").disabled=false;return;}
+ status("voteStatus","Vote enregistré. Merci !");
+ await loadMatch(match.id);
+});
+$("adminRoster").addEventListener("change",e=>{
+ const input=e.target.closest("[data-admin-player]");if(!input)return;
+ if(input.checked)adminRoster.add(input.dataset.adminPlayer);else adminRoster.delete(input.dataset.adminPlayer);
+ $("adminRosterCount").textContent=adminRoster.size+" joueur"+(adminRoster.size>1?"s":"")+" sélectionné"+(adminRoster.size>1?"s":"");
+});
+$("saveRoster").addEventListener("click",async()=>{
+ if(!isAdmin||!match)return;
+ if(adminRoster.size<6){alert("Il faut au moins six joueurs sur la feuille de match.");return;}
+ const {count,error:countError}=await db.from("match_awards_votes").select("id",{count:"exact",head:true}).eq("match_id",match.id);
+ if(countError){alert(countError.message);return;}
+ if(count>0){alert("Des votes ont déjà été déposés. La feuille de match ne peut plus être modifiée.");return;}
+ $("saveRoster").disabled=true;
+ const {error:deleteError}=await db.from("match_players").delete().eq("match_id",match.id);
+ if(deleteError){alert(deleteError.message);$("saveRoster").disabled=false;return;}
+ const rows=Array.from(adminRoster).map(player_id=>({match_id:match.id,player_id}));
+ const {error:insertError}=await db.from("match_players").insert(rows);
+ $("saveRoster").disabled=false;
+ if(insertError){alert(insertError.message);return;}
+ alert("Feuille de match enregistrée !");
+ await loadMatch(match.id);
+});
+$("toggleVote").addEventListener("click",async()=>{
+ if(!isAdmin||!match)return;
+ if(match.awards_open&&roster.length<6){alert("Enregistre d'abord au moins six joueurs sur la feuille de match.");return;}
+ const {error}=await db.from("matches").update({awards_open:!match.awards_open}).eq("id",match.id);
+ if(error){alert(error.message);return;}
+ match.awards_open=!match.awards_open;
+ matches=matches.map(m=>m.id===match.id?match:m);
+ renderRoster();await loadMatch(match.id);
+});
+db.auth.onAuthStateChange((_event,session)=>{if(session&&session.user&&!user){user=session.user;boot();}});
+boot();
+</script>
+</body>
+</html>
