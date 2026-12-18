@@ -31,3 +31,7 @@ Ouvrir https://fiverouenclub.github.io/five-club/ sur le téléphone.
 - iPhone : ouvrir dans Safari, puis Partager et « Sur l'écran d'accueil ». Activer l'ouverture en tant qu'application web si l'option apparaît, puis Ajouter.
 
 L'application reprend le site original en plein écran. Elle se met à jour avec GitHub Pages et utilise les mêmes comptes Supabase. Une connexion Internet est nécessaire pour les données du club. Une page de secours s'affiche hors connexion ; aucune donnée personnelle n'est mise en cache par le service worker.
+
+## Chat du club
+
+La discussion d'équipe utilise `team_comments` (historique préservé), la vue `team_chat_messages` et le bucket privé `club-chat-audio`. Le chat est réservé aux membres connectés. Les administrateurs peuvent supprimer tout message, les joueurs seulement les leurs. Audio : 60 secondes / 3 Mo maximum dans l'interface, bucket limité à 3 Mo. Le microphone dépend de la plateforme ; l'APK Android 1.0 peut joindre un fichier audio mais ne possède pas de permission microphone. Le script de schéma est dans `database/team-live-chat.sql` (déjà appliqué en production).
