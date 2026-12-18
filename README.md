@@ -35,3 +35,7 @@ L'application reprend le site original en plein écran. Elle se met à jour avec
 ## Chat du club
 
 La discussion d'équipe utilise `team_comments` (historique préservé), la vue `team_chat_messages` et le bucket privé `club-chat-audio`. Le chat est réservé aux membres connectés. Les administrateurs peuvent supprimer tout message, les joueurs seulement les leurs. Audio : 60 secondes / 3 Mo maximum dans l'interface, bucket limité à 3 Mo. Le microphone dépend de la plateforme ; l'APK Android 1.0 peut joindre un fichier audio mais ne possède pas de permission microphone. Le script de schéma est dans `database/team-live-chat.sql` (déjà appliqué en production).
+
+## Annonce épinglée du chat
+
+Les admins peuvent créer, modifier, retirer et republier une annonce unique au-dessus des messages. L'éditeur permet le gras, l'italique, le soulignement, le texte barré, les listes, les emojis, les couleurs du bloc et du texte sélectionné. Les membres voient la notice mise à jour en temps réel. Le contenu riche est filtré par liste blanche avant sauvegarde et à chaque affichage ; seule une mise à jour admin est autorisée par RLS. Le schéma `database/team-chat-notice.sql` a été appliqué en production.
