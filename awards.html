@@ -46,6 +46,8 @@ select,input{background:#111;border:1px solid #505057;color:#fff;padding:12px 13
 <meta name="apple-mobile-web-app-title" content="Five Rouen Club">
 <script src="./pwa.js" defer></script>
 <link rel="stylesheet" href="./stadium-theme.css">
+<link rel="stylesheet" href="./club-view-mode.css">
+<script src="./club-view-mode.js"></script>
 </head>
 <body>
 <div class="shell">
@@ -57,7 +59,7 @@ select,input{background:#111;border:1px solid #505057;color:#fff;padding:12px 13
 </div>
 <main id="app" class="hidden">
 <section class="panel">
-<div class="row"><div><div class="eyebrow">ÉDITION DU VOTE</div><h2 class="section-title">Choisis ton match</h2></div><span id="userLabel" class="tag">JOUEUR</span></div>
+<div class="row"><div><div class="eyebrow">ÉDITION DU VOTE</div><h2 class="section-title">Choisis ton match</h2></div><div class="row"><span id="userLabel" class="tag">JOUEUR</span><select id="clubViewMode" class="club-view-switch" aria-label="Mode de visualisation" hidden><option value="admin">🛡 Admin</option><option value="user">👤 Utilisateur</option></select></div></div>
 <div class="row" style="margin-top:14px"><select id="matchSelect" aria-label="Choisir un match"></select><button id="refreshBtn" class="btn secondary" type="button">Actualiser</button></div>
 <div id="matchMeta" class="muted small" style="margin-top:12px"></div>
 </section>
@@ -137,7 +139,7 @@ async function loadClub(){
   db.from("matches").select("id,title,starts_at,venue,format,team_a,team_b,score_a,score_b,status,awards_open,awards_status").eq("status","completed").order("starts_at",{ascending:false})
  ]);
  if(playersRes.error||matchesRes.error){$("emptyState").classList.remove("hidden");$("emptyState").innerHTML="<h2 class='section-title'>Chargement impossible</h2><p class='muted small'>"+esc((playersRes.error||matchesRes.error).message)+"</p>";return;}
- isAdmin=!!adminRes.data;profile=profileRes.data;players=playersRes.data||[];matches=matchesRes.data||[];
+ isAdmin=ClubView.effective(adminRes.data===true,user.id);ClubView.mount($("clubViewMode"),adminRes.data===true,user.id);profile=profileRes.data;players=playersRes.data||[];matches=matchesRes.data||[];
  if(isAdmin){
   const {data:memberRows,error:memberError}=await db.from("profiles").select("id,display_name").order("display_name");
   if(memberError){console.warn("Impossible de charger la liste des membres",memberError);members=[];}

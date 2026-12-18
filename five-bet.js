@@ -23,7 +23,7 @@ async function session(){return check(await db.auth.getSession())?.session?.user
 async function refresh(){const token=++epoch;try{
  const u=await session();if(token!==epoch)return;
  if(!u){model=null;badge.textContent='';content.replaceChildren(h('p','fb-muted','Connecte-toi pour accéder à FIVE BET.'));return;}
- const admin=check(await db.rpc('current_user_is_admin'))===true;
+ const admin=ClubView.effective(check(await db.rpc('current_user_is_admin'))===true,u.id);
  const [markets,options,tickets,points,profiles]=await Promise.all([
  all('five_bet_markets',q=>q.order('created_at',{ascending:false}).order('id')),
  all('five_bet_options',q=>q.order('label').order('id')),

@@ -154,7 +154,7 @@
     try{
       const user=await session();if(token!==epoch)return;
       if(!user){model=null;badge.textContent='';render();return;}
-      const admin=throwErr(await db.rpc('current_user_is_admin'))===true;
+      const admin=ClubView.effective(throwErr(await db.rpc('current_user_is_admin'))===true,user.id);
       const [challenges,entries,points,profiles]=await Promise.all([
         all('club_challenges',q=>q.order('created_at',{ascending:false}).order('id')),
         all('club_challenge_entries',q=>(admin?q:q.eq('user_id',user.id)).order('created_at',{ascending:false}).order('id')),
