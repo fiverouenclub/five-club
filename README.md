@@ -39,3 +39,7 @@ La discussion d'équipe utilise `team_comments` (historique préservé), la vue 
 ## Annonce épinglée du chat
 
 Les admins peuvent créer, modifier, retirer et republier une annonce unique au-dessus des messages. L'éditeur permet le gras, l'italique, le soulignement, le texte barré, les listes, les emojis, les couleurs du bloc et du texte sélectionné. Les membres voient la notice mise à jour en temps réel. Le contenu riche est filtré par liste blanche avant sauvegarde et à chaque affichage ; seule une mise à jour admin est autorisée par RLS. Le schéma `database/team-chat-notice.sql` a été appliqué en production.
+
+## Navigation compacte
+
+Après connexion, le chat et l'annonce restent accessibles directement. Les rubriques à la une/statistiques, matchs, résultats, équipe/composition, cartes et classement sont repliables et exclusives (une ouverte à la fois). Les raccourcis du menu principal ouvrent automatiquement la rubrique associée. La page d'accueil publique reste ouverte pour les visiteurs.
