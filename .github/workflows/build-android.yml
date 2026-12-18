@@ -1,0 +1,47 @@
+name: Build Five Rouen Club Android
+on:
+  push:
+    branches: [android-app]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Android application
+        shell: bash
+        run: |
+          set -euxo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          BUILD_TOOLS="$(find "$SDK/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          PLATFORM="$(find "$SDK/platforms" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          test -f "$PLATFORM/android.jar"
+          mkdir -p build/classes build/dex
+          "$BUILD_TOOLS/aapt2" compile --dir android-app/res -o build/resources.zip
+          "$BUILD_TOOLS/aapt2" link -I "$PLATFORM/android.jar" --manifest android-app/AndroidManifest.xml -o build/unsigned.apk build/resources.zip
+          javac -encoding UTF-8 -source 8 -target 8 -classpath "$PLATFORM/android.jar" -d build/classes $(find android-app/src -name '*.java')
+          mapfile -t CLASSES < <(find build/classes -name '*.class')
+          "$BUILD_TOOLS/d8" --lib "$PLATFORM/android.jar" --min-api 23 --output build/dex "${CLASSES[@]}"
+          (cd build/dex && zip -j ../unsigned.apk classes.dex)
+          "$BUILD_TOOLS/zipalign" -f -p 4 build/unsigned.apk build/FiveRouenClub-unsigned.apk
+          # Create an installable backup signed with a unique build-only key.
+          keytool -genkeypair -keystore build/temporary.jks -storepass changeit -keypass changeit -alias five -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Five Rouen Club"
+          "$BUILD_TOOLS/apksigner" sign --ks build/temporary.jks --ks-pass pass:changeit --key-pass pass:changeit --out build/FiveRouenClub.apk build/FiveRouenClub-unsigned.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs build/FiveRouenClub.apk
+          cp "$BUILD_TOOLS/lib/apksigner.jar" build/apksigner.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FiveRouenClub
+          path: build/FiveRouenClub.apk
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Android-signing-input
+          path: |
+            build/FiveRouenClub-unsigned.apk
+            build/apksigner.jar
+          if-no-files-found: error
+          retention-days: 3
