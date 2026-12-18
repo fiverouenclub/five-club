@@ -22,3 +22,12 @@ La clé utilisée côté navigateur est une clé publique *publishable*. Les per
 ## Premier administrateur
 
 Après avoir créé ton compte Joueur et confirmé ton adresse e-mail, suis les étapes de [ADMIN-SETUP.md](ADMIN-SETUP.md) pour attribuer le rôle Admin au premier compte.
+
+## Installer l’application mobile (gratuit)
+
+Ouvrir https://fiverouenclub.github.io/five-club/ sur le téléphone.
+
+- Android : ouvrir dans Chrome, puis menu ⋮ et « Installer l'application » ou « Ajouter à l'écran d'accueil ».
+- iPhone : ouvrir dans Safari, puis Partager et « Sur l'écran d'accueil ». Activer l'ouverture en tant qu'application web si l'option apparaît, puis Ajouter.
+
+L'application reprend le site original en plein écran. Elle se met à jour avec GitHub Pages et utilise les mêmes comptes Supabase. Une connexion Internet est nécessaire pour les données du club. Une page de secours s'affiche hors connexion ; aucune donnée personnelle n'est mise en cache par le service worker.
