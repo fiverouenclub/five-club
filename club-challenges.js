@@ -23,7 +23,7 @@
   async function session(){const r=await db.auth.getSession();return throwErr(r)?.session?.user||null}
   const action=(parent,text,fn,style='')=>{
     const b=h('button','cc-btn '+style,text);b.type='button';
-    b.onclick=async()=>{if(busy)return;busy=true;b.disabled=true;msg.textContent='Opération en cours…';try{await fn();msg.textContent='';}catch(e){msg.textContent=e.message||String(e);if(typeof notify==='function')notify(msg.textContent);}finally{busy=false;b.disabled=false;}};
+    b.onclick=async()=>{if(busy)return;busy=true;b.disabled=true;msg.textContent='Opération en cours…';try{await fn();msg.textContent='';if(text==='Appliquer'||text==='Valider'||text.startsWith('Refuser'))document.dispatchEvent(new Event('club-challenge-points-changed'));}catch(e){msg.textContent=e.message||String(e);if(typeof notify==='function')notify(msg.textContent);}finally{busy=false;b.disabled=false;}};
     parent.append(b);return b;
   };
   function field(parent,label,type,value='',opts={}){
@@ -40,7 +40,7 @@
   function history(parent,rows,admin=false){
     if(!rows.length){parent.append(h('p','cc-muted','Aucun mouvement de points.'));return;}
     const list=h('div','cc-history');
-    for(const p of rows){const row=h('div','cc-history-row');const left=h('div');left.append(h('strong','',p.entry_id?('Défi : '+(model.entries.find(x=>x.id===p.entry_id)?challengeName(model.entries.find(x=>x.id===p.entry_id).challenge_id):'participation')):'Ajustement manuel'),h('small','cc-muted',(admin?getName(p.user_id)+' · ':'')+date(p.created_at)+' · '+p.reason));row.append(left,h('strong',p.delta<0?'cc-negative':'cc-positive',signed(p.delta)));list.append(row)}
+    for(const p of rows){const row=h('div','cc-history-row');const left=h('div');left.append(h('strong','',p.bet_ticket_id?'FIVE BET':p.entry_id?('Défi : '+(model.entries.find(x=>x.id===p.entry_id)?challengeName(model.entries.find(x=>x.id===p.entry_id).challenge_id):'participation')):'Ajustement manuel'),h('small','cc-muted',(admin?getName(p.user_id)+' · ':'')+date(p.created_at)+' · '+p.reason));row.append(left,h('strong',p.delta<0?'cc-negative':'cc-positive',signed(p.delta)));list.append(row)}
     parent.append(list);
   }
   function showProof(parent,e){
@@ -167,6 +167,7 @@
     }catch(e){if(token!==epoch)return;model=null;badge.textContent='';main.replaceChildren(h('p','cc-muted','Défis indisponibles.'));msg.textContent=e.message||String(e);}
   }
   fold.addEventListener('toggle',()=>{if(fold.open)refresh()});
+  document.addEventListener('five-bet-points-changed',()=>refresh());
   db.auth.onAuthStateChange((event)=>{if(event==='TOKEN_REFRESHED'||event==='USER_UPDATED')return;epoch++;model=null;badge.textContent='';main.replaceChildren();msg.textContent='';setTimeout(refresh,0)});
   refresh();
 })();
