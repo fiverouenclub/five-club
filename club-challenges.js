@@ -40,7 +40,7 @@
   function history(parent,rows,admin=false){
     if(!rows.length){parent.append(h('p','cc-muted','Aucun mouvement de points.'));return;}
     const list=h('div','cc-history');
-    for(const p of rows){const row=h('div','cc-history-row');const left=h('div');left.append(h('strong','',p.bet_ticket_id?'FIVE BET':p.entry_id?('Défi : '+(model.entries.find(x=>x.id===p.entry_id)?challengeName(model.entries.find(x=>x.id===p.entry_id).challenge_id):'participation')):'Ajustement manuel'),h('small','cc-muted',(admin?getName(p.user_id)+' · ':'')+date(p.created_at)+' · '+p.reason));row.append(left,h('strong',p.delta<0?'cc-negative':'cc-positive',signed(p.delta)));list.append(row)}
+    for(const p of rows){const row=h('div','cc-history-row');const left=h('div');left.append(h('strong','',p.reason==='Récompense gratuite · 12 h'?'Récompense gratuite':p.bet_ticket_id?'FIVE BET':p.entry_id?('Défi : '+(model.entries.find(x=>x.id===p.entry_id)?challengeName(model.entries.find(x=>x.id===p.entry_id).challenge_id):'participation')):'Ajustement manuel'),h('small','cc-muted',(admin?getName(p.user_id)+' · ':'')+date(p.created_at)+' · '+p.reason));row.append(left,h('strong',p.delta<0?'cc-negative':'cc-positive',signed(p.delta)));list.append(row)}
     parent.append(list);
   }
   function showProof(parent,e){
