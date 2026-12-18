@@ -1,0 +1,17 @@
+/* Five Rouen Club — fixed stadium wallpaper, with responsive art direction. */
+html{background:#101012}
+body{position:relative;isolation:isolate;min-height:100vh;background:#101012}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(180deg,rgba(8,10,9,.32),rgba(8,10,9,.40)),url("./stadium-bg.webp") center center/cover no-repeat}
+.topbar{background:#101012e8}
+.comments-area{background:rgba(16,18,17,.80);border-color:#50564b}
+.chat-list{background:rgba(10,12,11,.78)}
+.club-fold{background:rgba(17,19,17,.56);border-color:#424944}
+.club-fold>summary{background:rgba(24,27,24,.76)}
+.club-fold>summary:hover{background:rgba(41,44,32,.94)}
+.club-fold>.section:not(.light){background:rgba(17,17,17,.88)}
+.club-home.public-home{background:transparent}
+.club-home .hero{background:linear-gradient(110deg,rgba(12,15,12,.84),rgba(12,15,12,.54))}
+.fivestar-hero{background-color:rgba(16,21,22,.35)!important}
+.login-gate{background:linear-gradient(120deg,rgba(27,27,31,.91),rgba(21,21,21,.85))}
+footer{background:rgba(16,16,18,.73);color:#acacac}
+@media(max-width:600px){body::before{background-image:linear-gradient(180deg,rgba(8,10,9,.34),rgba(8,10,9,.40)),url("./stadium-mobile.webp")}}
