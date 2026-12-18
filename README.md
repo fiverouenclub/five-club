@@ -43,3 +43,7 @@ Les admins peuvent créer, modifier, retirer et republier une annonce unique au-
 ## Navigation compacte
 
 Après connexion, le chat et l'annonce restent accessibles directement. Les rubriques à la une/statistiques, matchs, résultats, équipe/composition, cartes et classement sont repliables et exclusives (une ouverte à la fois). Les raccourcis du menu principal ouvrent automatiquement la rubrique associée. La page d'accueil publique reste ouverte pour les visiteurs.
+
+## Format des matchs
+
+La composition du terrain est fixée à 7 contre 7 (14 places au total). Les nouveaux matchs et résultats sont enregistrés au format 7 contre 7. Le schéma `database/minimum-seven.sql` a été appliqué en production : valeur par défaut 7 et contrainte empêchant tout format inférieur. Les anciens résultats n'ont pas été modifiés.
