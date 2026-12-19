@@ -1,0 +1,38 @@
+begin;
+do $test$
+declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); ad uuid:=gen_random_uuid(); item uuid; bonus uuid; cheap uuid; request uuid; inv uuid; denied boolean; 
+begin
+ insert into auth.users(id,aud,role,email,raw_user_meta_data) values(a,'authenticated','authenticated','shop-test-'||a||'@example.invalid','{"display_name":"Recette Shop A"}'),(b,'authenticated','authenticated','shop-test-'||b||'@example.invalid','{"display_name":"Recette Shop B"}'),(ad,'authenticated','authenticated','shop-test-'||ad||'@example.invalid','{"display_name":"Recette Shop Admin"}');
+ insert into private.admin_users(user_id) values(ad);
+ insert into public.club_class_points(user_id,delta,reason,actor_id) values(a,100,'Recette temporaire',ad),(b,5,'Recette temporaire',ad);
+ execute 'set local role authenticated';perform set_config('request.jwt.claim.sub',ad::text,true);
+ insert into public.club_v2_content(kind,title,payload) values('shop','Recette promo',jsonb_build_object('cost',50,'promo',20,'promo_until',now()+interval '1 day','stock',1,'effect','color','rarity','rare')) returning id into item;
+ insert into public.club_v2_content(kind,title,payload) values('shop','Recette bonus','{"cost":10,"effect":"xp"}') returning id into bonus;
+ insert into public.club_v2_content(kind,title,payload) values('shop','Recette demande','{"cost":10,"effect":"challenge"}') returning id into request;
+ insert into public.club_v2_content(kind,title,payload) values('shop','Recette cher','{"cost":1000}') returning id into cheap;
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ denied:=false;begin perform public.club_shop_buy(item,50);exception when raise_exception then denied:=true;end;if not denied then raise exception 'FAIL stale price';end if;
+ inv:=public.club_shop_buy(item,20);
+ if public.club_shop_buy(item,20)<>inv then raise exception 'FAIL idempotency';end if;
+ if (select sum(delta) from public.club_class_points where user_id=a)<>80 then raise exception 'FAIL debit';end if;
+ perform public.club_shop_use(inv,'equip','cyan');
+ if not exists(select 1 from public.club_shop_cosmetics() where user_id=a and effect='color' and title='cyan') then raise exception 'FAIL equip';end if;
+ perform public.club_shop_use(inv,'unequip');
+ perform public.club_shop_use(public.club_shop_buy(bonus,10),'activate',null);
+ if not exists(select 1 from public.club_shop_inventory where user_id=a and effect='xp' and expires_at>now()) then raise exception 'FAIL activate';end if;
+ request:=public.club_shop_buy(request,10);perform public.club_shop_use(request,'request','Proposition test');
+ denied:=false;begin perform public.club_shop_review(request,true,'');exception when raise_exception then denied:=true;end;if not denied then raise exception 'FAIL admin restriction';end if;
+ denied:=false;begin perform public.club_shop_buy(cheap,1000);exception when raise_exception then denied:=true;end;if not denied then raise exception 'FAIL insufficient';end if;
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ if exists(select 1 from public.club_shop_inventory where user_id=a) then raise exception 'FAIL private inventory';end if;
+ denied:=false;begin perform public.club_shop_use(inv,'equip','cyan');exception when raise_exception then denied:=true;end;if not denied then raise exception 'FAIL ownership';end if;
+ denied:=false;begin perform public.club_shop_buy(item,20);exception when raise_exception then denied:=sqlerrm='Stock épuisé.';end;if not denied then raise exception 'FAIL stock';end if;
+ perform set_config('request.jwt.claim.sub',ad::text,true);perform public.club_shop_review(request,false,'Refus de recette');
+ if (select sum(delta) from public.club_class_points where user_id=a)<>70 then raise exception 'FAIL refund';end if;
+ denied:=false;begin perform public.club_shop_review(request,false,'');exception when raise_exception then denied:=true;end;if not denied then raise exception 'FAIL double refund';end if;
+ execute 'reset role';execute 'set local role anon';perform set_config('request.jwt.claim.sub','',true);
+ denied:=false;begin perform public.club_shop_buy(item,20);exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'FAIL anonymous';end if;
+ execute 'reset role';
+end $test$;
+select 'PASS: promo, price, debit unique, stock, ownership, private inventory, bonus, requests, refund unique, admin and anon rights' as result;
+rollback;
