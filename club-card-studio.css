@@ -46,3 +46,36 @@
 .fcs-album-details summary{cursor:pointer;padding:9px;font-weight:750;color:#c5fe9b}.fcs-album-details[open] summary{margin-bottom:4px}
 @media(max-width:850px){.fcs-workspace{grid-template-columns:minmax(0,1fr)}.fcs-preview{position:static;grid-row:1;padding:12px}.fcs-card-frame{width:min(100%,270px)}.fcs-preview .fcs-card-frame{width:min(100%,250px)}.fcs-gallery{grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:9px}.fcs-tile{padding:8px}.fcs-actions .v2-btn{flex:1 1 auto}.fcs-stats{gap:7px}}
 @media(max-width:360px){.fcs-stats{grid-template-columns:minmax(0,1fr)}.fcs-gallery{grid-template-columns:minmax(0,1fr)}}
+
+/* Keep the live card in view throughout the editing workspace. A scrolling
+   ancestor created by the generic V2 card's overflow:hidden breaks sticky. */
+.v2-card.fcs-root{overflow:visible}
+.fcs-workspace{align-items:start}
+.fcs-preview{position:sticky;top:80px;align-self:start;z-index:18}
+.fcs-preview .fcs-card-frame{width:min(100%,395px,max(100px,calc(75vh - 174px)));width:min(100%,395px,max(100px,calc(75dvh - 174px)))}
+@media(max-width:850px){
+  .fcs-preview{
+    position:sticky;top:76px;grid-row:1;align-self:start;
+    grid-template-columns:minmax(0,42%) minmax(0,1fr);
+    grid-template-areas:"card label" "card gen" "card export";
+    grid-template-rows:auto auto 1fr;align-items:center;
+    padding:9px 12px;gap:4px 12px;
+    background:radial-gradient(ellipse at 30% 20%,#263d2a,#111619 76%);
+    box-shadow:0 10px 24px #0007;
+  }
+  .fcs-preview h3{grid-area:label;margin:0!important;font-size:clamp(12px,2.4vw,16px)}
+  .fcs-preview .fcs-gen{grid-area:gen;font-size:clamp(20px,4vw,30px)}
+  .fcs-preview .fcs-card-frame{
+    grid-area:card;
+    width:min(100%,150px,max(72px,24vh));
+    width:min(100%,150px,max(72px,24dvh));
+  }
+  .fcs-preview .v2-btn{grid-area:export;align-self:center;white-space:normal;line-height:1.2;padding:9px 6px}
+  .fcs-controls :is(input,select,button){scroll-margin-top:295px}
+}
+@media(max-width:650px){.fcs-preview{top:68px}}
+@media(max-width:850px) and (max-height:500px){
+  .fcs-preview .fcs-card-frame{width:min(100%,105px,max(60px,19vh));width:min(100%,105px,max(60px,19dvh))}
+  .fcs-preview{padding:5px 8px;gap:2px 8px}
+  .fcs-controls :is(input,select,button){scroll-margin-top:205px}
+}
