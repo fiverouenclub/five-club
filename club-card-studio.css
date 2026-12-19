@@ -54,8 +54,11 @@
 .fcs-preview{position:sticky;top:80px;align-self:start;z-index:18}
 .fcs-preview .fcs-card-frame{width:min(100%,395px,max(100px,calc(75vh - 174px)));width:min(100%,395px,max(100px,calc(75dvh - 174px)))}
 @media(max-width:850px){
+  /* A column flex container lets sticky travel through the entire editor,
+     rather than confining it to the first mobile grid row. */
+  .fcs-workspace{display:flex;flex-direction:column;align-items:stretch}
   .fcs-preview{
-    position:sticky;top:76px;grid-row:1;align-self:start;
+    position:sticky;top:76px;order:-1;align-self:stretch;width:100%;
     grid-template-columns:minmax(0,42%) minmax(0,1fr);
     grid-template-areas:"card label" "card gen" "card export";
     grid-template-rows:auto auto 1fr;align-items:center;
