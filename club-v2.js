@@ -274,7 +274,7 @@ function adminPlayerLinks(){
  const filters=el('div','v2-form'),search=field(filters,'Rechercher un joueur','search','',false),filter=field(filters,'Afficher','select','all',true,[['all','Tous les joueurs'],['unlinked','Non rattachés'],['linked','Rattachés']]);
  const summary=el('p','','Chargement…'),status=el('p','');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
  top.append(filters,summary,status,button('Actualiser',()=>load()));
- const result=grid();result.className='v2-grid full';root.append(result);
+ const result=grid();result.className='v2-grid v2-player-links-results';result.style.gridColumn='1 / -1';result.style.minWidth='0';result.style.width='100%';root.append(result);
  let players=[],accounts=[],cards=[],loadId=0,busy=false;
  const valid=()=>root.isConnected&&src().isAdmin&&src().user?.id===uid;
  const ensure=()=>{if(!valid())throw Error('Mode Administrateur requis.')};
