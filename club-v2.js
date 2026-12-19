@@ -6,7 +6,7 @@ const src=()=>demo?demoState:state;
 const demoState={user:{id:'demo'},profile:{display_name:'Membre démo'},isAdmin:true,realAdmin:true,players:[{id:'p1',account_id:'demo',display_name:'Membre démo',overall:82,goals:8,assists:5,pace:80,shooting:82,passing:83,dribbling:78,defending:62,physical:81},{id:'p2',display_name:'Joueur exemple',overall:79,goals:6,assists:8,pace:85,shooting:75,passing:89,dribbling:84,defending:58,physical:71}],matches:[]};
 const kinds={news:'Actualités',notification:'Notifications',gallery:'Galerie',poll:'Sondages',shop:'Boutique PC',objective:'Objectifs quotidiens',badge:'Badges',season:'Saisons',hall:'Hall of Fame'};
 const menus={home:['⌂','Accueil'],club:['⚽','Club'],social:['☏','Social'],play:['✦','Défis & PC'],profile:['◎','Profil'],admin:['⚙','Gestion']};
-const groups={club:[['awards','TOP 6 & votes'],['matchs','Matchs'],['resultats','Résultats'],['equipe','Équipes'],['collections','Cartes du club'],['classement','Classement'],['compare','Comparateur'],['season','Saisons'],['hall','Hall of Fame']],social:[['chat','Chat'],['news','Actualités'],['gallery','Galerie'],['poll','Sondages'],['notification','Notifications']],play:[['defis','Défis'],['five-bet','FIVE BET'],['shop','Boutique PC'],['objective','Objectifs']],profile:[['me','Mon profil'],['directory','Les membres'],['album','Mon album'],['badge','Badges'],['install','Installer l’appli']]};
+const groups={club:[['awards','TOP 6 & votes'],['matchs','Matchs'],['resultats','Résultats'],['equipe','Équipes'],['collections','Cartes du club'],['classement','Classement'],['compare','Comparateur'],['season','Saisons'],['hall','Hall of Fame']],social:[['chat','Chat'],['news','Actualités'],['gallery','Galerie'],['poll','Sondages'],['notification','Notifications']],play:[['defis','Défis'],['five-bet','FIVE BET'],['wheel','Roue de la chance'],['shop','Boutique PC'],['objective','Objectifs']],profile:[['me','Mon profil'],['directory','Les membres'],['album','Mon album'],['badge','Badges'],['install','Installer l’appli']]};
 const titles={home:'Vestiaire',admin:'Centre de gestion','card-studio':'FIVE CARD STUDIO',collections:'Collections du club',album:'Mon album',chat:'Chat du club',me:'Mon profil',directory:'Les membres',member:'Profil joueur',compare:'Comparateur de joueurs',install:'Installer Five Rouen Club',awards:'Player Awards'};
 const el=(tag,cls,txt)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(txt!==undefined)a.textContent=txt;return a};
 const q=(s)=>document.querySelector(s), id=(s)=>document.getElementById(s);
@@ -54,13 +54,13 @@ function paint(){
  const foldlist=q('.club-fold-list');if(foldlist)foldlist.hidden=!member||!legacy[tab]||tab==='chat';
  dash.hidden=!member||route!=='home';host.hidden=!member||route==='home'||(!demo&&!!legacy[tab]);
  if(!member){dash.replaceChildren();host.replaceChildren();scheduleGlow();return}
- if(route==='home')dashboard();else if(!host.hidden){host.replaceChildren();if(demo&&legacy[tab]){const g=grid(),c=card('Module existant','full');c.append(el('p','','Cet écran sera connecté aux fonctionnalités déjà en production dans la version du dépôt. La démonstration ne modifie aucune donnée.'),link('Retour au vestiaire','home'));g.append(c);host.append(g)}else if(route==='admin'&&tab==='card-studio')cardStudio();else if(route==='admin')admin();else if(tab==='collections')cardAlbum(host);else if(tab==='album')cardAlbum(host,src().user.id);else if(tab==='me')profile();else if(tab==='directory')directory();else if(tab==='member')publicMember();else if(tab==='compare')compare();else if(tab==='install')install();else if(tab==='awards')awards();else contentView(tab)}
+ if(route==='home')dashboard();else if(!host.hidden){host.replaceChildren();if(demo&&legacy[tab]){const g=grid(),c=card('Module existant','full');c.append(el('p','','Cet écran sera connecté aux fonctionnalités déjà en production dans la version du dépôt. La démonstration ne modifie aucune donnée.'),link('Retour au vestiaire','home'));g.append(c);host.append(g)}else if(route==='admin'&&tab==='card-studio')cardStudio();else if(route==='admin')admin();else if(tab==='collections')cardAlbum(host);else if(tab==='album')cardAlbum(host,src().user.id);else if(tab==='me')profile();else if(tab==='directory')directory();else if(tab==='member')publicMember();else if(tab==='compare')compare();else if(tab==='install')install();else if(tab==='awards')awards();else if(tab==='wheel')wheelView();else contentView(tab)}
  scheduleGlow();
 }
 function dashboard(){
  dash.replaceChildren();const g=grid();const s=src(), greeting=card('Bienvenue dans ton vestiaire','wide v2-hero-panel');
  greeting.append(el('span','v2-chip',active('season')[0]?.title||'FIVE ROUEN CLUB'),el('p','','Retrouve tes performances, tes défis et les dernières nouvelles.'),link('Voir les TOP 6','club','awards'));g.append(greeting);
- const pc=card('Mes Points de classe','metric'),balanceLabel=el('strong','v2-number',model.balance===null?'—':money(model.balance)+' PC');balanceLabel.id='v2HomeBalance';pc.append(balanceLabel,link('Mes défis','play','defis'));g.append(pc);
+ const pc=card('Mes Points de classe','metric'),balanceLabel=el('strong','v2-number',model.balance===null?'—':money(model.balance)+' PC');balanceLabel.id='v2HomeBalance';pc.append(balanceLabel,link('Mes défis','play','defis'),link('Roue · tour gratuit','play','wheel'));g.append(pc);
  const prog=card('Progression','metric');prog.append(el('strong','v2-number','Niv. '+level()),progress(xp()%100),el('small','',money(xp())+' XP · '+(100-xp()%100)+' XP avant le niveau suivant'),link('Mon profil','profile','me'));g.append(prog);
  const next=card('Prochain rendez-vous');const m=s.matches.filter(m=>m.status!=='completed'&&new Date(m.starts_at)>=new Date()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))[0];next.append(el('h3','',m?.title||'À confirmer'),el('p','',m?formatDate(m.starts_at)+' · '+(m.venue||'Lieu à confirmer'):'Aucun prochain match annoncé.'),link('Calendrier','club','matchs'));g.append(next);
  const n=card('À la une');const latest=active('news')[0]||active('notification')[0];n.append(el('h3','',latest?.title||'Actualités du club'),el('p','',latest?.body||'Les annonces du club apparaîtront ici.'),link('Voir les actualités','social','news'));g.append(n);
@@ -109,7 +109,7 @@ function shopView(){
  if(!valid())return;const stats=new Map((err(catalog)||[]).map(x=>[x.content_id,x]));const by=new Map(inventory.map(x=>[x.content_id,x]));
  const reload=async()=>{await loadShopCosmetics();await refresh(true);refreshCommunity(true)};
  if(shopTab==='inventory'){
- body.replaceChildren();if(!inventory.length)body.append(el('p','','Aucun article acheté.'));for(const i of inventory){const c=card(i.title,'shop-item');c.dataset.rarity=i.rarity;c.append(el('div','shop-icon',shopIcons[i.effect]||'🎁'),el('span','shop-rarity',shopRarities[i.rarity]||i.rarity),el('p','',money(i.price)+' PC · '+(shopEffects[i.effect]||'Article')));
+ body.replaceChildren();if(!inventory.length)body.append(el('p','','Aucun article acheté.'));for(const i of inventory){const c=card(i.title,'shop-item');c.dataset.rarity=i.rarity;c.append(el('div','shop-icon',shopIcons[i.effect]||'🎁'),el('span','shop-rarity',shopRarities[i.rarity]||i.rarity),el('p','',(i.price===0?'Gagné à la roue':money(i.price)+' PC')+' · '+(shopEffects[i.effect]||'Article')));
  const action=async(a,t=null)=>{err(await db.rpc('club_shop_use',{p_id:i.id,p_action:a,p_text:t}));message('Inventaire mis à jour.');await reload()};
  if(['color','animated','banner','frame','title','holographic','prestige','emojis'].includes(i.effect)){
  let choice=null;if(i.effect==='color'||i.effect==='title'){choice=el('select','v2-compare-select');const opts=i.effect==='color'?Object.entries({lime:'Vert Five',cyan:'Cyan',violet:'Violet',white:'Blanc',pink:'Rose'}):['Le Maestro','Le Patron','Le Phénomène','Le Stratège','Le Renard'].map(x=>[x,x]);for(const [v,l] of opts){const o=el('option','',l);o.value=v;choice.append(o)}if(i.variant)choice.value=i.variant;c.append(choice)}
@@ -266,6 +266,88 @@ function cardApi(){return {state:src,db:demo?null:db,goto,demo,photoUrl:p=>demo?
 function cardStudio(){if(!src().isAdmin)return;if(window.FiveCardStudio){host.append(link('← Gestion du club','admin'));window.FiveCardStudio.mountStudio(cardApi(),host)}else host.append(statusCard('Studio de cartes'))}
 function cardAlbum(parent,userId=null){if(window.FiveCardStudio)window.FiveCardStudio.mountAlbum(cardApi(),parent,userId);else parent.append(statusCard('Album de cartes'))}
 function addCardAlbum(parent,userId){if(!window.FiveCardStudio)return;const d=el('details','fcs-album-details'),summary=el('summary','','🃏 Album de cartes');d.append(summary);parent.append(d);d.addEventListener('toggle',()=>{if(d.open&&!d.dataset.loaded){d.dataset.loaded='true';cardAlbum(d,userId)}})}
+
+
+/* FIVE WHEEL — original visual design, server-authoritative virtual rewards. */
+const wheelPrizes=[
+ ['pc50','50 PC',5,'#b99435'],['xp50','50 XP',8,'#6852b8'],['xp20','20 XP',12,'#40568c'],
+ ['badge','Badge',1,'#9368ba'],['accessory','Accessoire',1,'#1b7c82'],['pc15','15 PC',8,'#468246'],
+ ['pc8','8 PC',15,'#526926'],['pc3','3 PC',20,'#31715d'],['none','Aucun gain',30,'#444850']
+];
+const wheelBusy=new Set(),wheelPending=new Map();
+function wheelView(){
+ if(demo){host.append(card('La roue est disponible avec un compte réel.','full'));return}
+ const uid=src().user?.id;if(!uid)return;
+ if(!id('fiveWheelStyles')){const style=el('style');style.id='fiveWheelStyles';style.textContent=wheelCss;document.head.append(style)}
+ const root=el('section','fw-root'),main=el('div','fw-main'),aside=el('div','fw-aside');
+ const head=el('header','fw-head');head.append(el('div','fw-kicker','FIVE ROUEN CLUB'),el('h2','','La roue de la chance'),el('p','','Un tour gratuit chaque jour, puis jusqu’à 5 tours à 8 PC.'));root.append(head,main);host.append(root);
+ const panel=el('article','fw-panel fw-play'),stats=el('div','fw-stats'),balance=el('strong','','— PC'),free=el('strong','','—'),paid=el('strong','','—');
+ for(const [name,value] of [['Mon solde',balance],['Tour gratuit',free],['Tours à 8 PC',paid]]){const box=el('div','fw-stat');box.append(el('small','',name),value);stats.append(box)}
+ panel.append(stats);
+ const stage=el('div','fw-stage'),wheel=el('div','fw-wheel'),pointer=el('div','fw-pointer'),hub=el('div','fw-hub','FIVE');
+ wheel.setAttribute('aria-hidden','true');pointer.setAttribute('aria-hidden','true');hub.setAttribute('aria-hidden','true');
+ const step=360/wheelPrizes.length;wheel.style.background='conic-gradient(from '+(-step/2)+'deg,'+wheelPrizes.map((p,i)=>p[3]+' '+i*step+'deg '+(i+1)*step+'deg').join(',')+')';
+ wheelPrizes.forEach((p,i)=>{const a=i*step*Math.PI/180,t=el('span','fw-wheel-label',p[1]);t.style.left=(50+35*Math.sin(a))+'%';t.style.top=(50-35*Math.cos(a))+'%';wheel.append(t)});
+ stage.append(wheel,hub,pointer);panel.append(stage);
+ const btn=el('button','fw-spin','Chargement…');btn.type='button';btn.disabled=true;
+ const status=el('p','fw-status','Vérification du solde…');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+ const reset=el('small','fw-reset','Les tours sont renouvelés à minuit (heure de Paris).');panel.append(btn,status,reset);
+ const odds=el('article','fw-panel fw-odds');odds.append(el('h3','','Lots et probabilités'),el('p','','La taille des cases est illustrative ; les probabilités réelles sont indiquées ci-dessous.'));
+ for(const p of wheelPrizes){const line=el('div','fw-odds-row'),dot=el('span','fw-dot');dot.style.background=p[3];line.append(dot,el('span','',p[1]),el('strong','',p[2]+' %'));odds.append(line)}
+ odds.append(el('small','fw-note','Badge : Chance du FIVE. Accessoire : un cosmétique non possédé, ajouté à ton inventaire. Si le lot est indisponible ou déjà possédé, tu reçois 8 PC à la place.'),el('small','fw-note','PC fictifs, sans valeur monétaire. Aucun achat en euros.'));
+ const hist=el('article','fw-panel fw-history');hist.append(el('h3','','Mes derniers tours'));const history=el('div','fw-history-list');hist.append(history);aside.append(odds,hist);main.append(panel,aside);
+ const valid=()=>root.isConnected&&src().user?.id===uid;
+ let data=null,rotation=0;
+ const pendingKey='five-wheel-pending:'+uid;
+ function getPending(){if(wheelPending.has(uid))return wheelPending.get(uid);try{const p=JSON.parse(sessionStorage.getItem(pendingKey)||'null');if(p&&typeof p.id==='string'&&typeof p.free==='boolean'){wheelPending.set(uid,p);return p}}catch{}return null}
+ function savePending(p){if(p)wheelPending.set(uid,p);else wheelPending.delete(uid);try{if(p)sessionStorage.setItem(pendingKey,JSON.stringify(p));else sessionStorage.removeItem(pendingKey)}catch{}}
+ function draw(s){
+  if(!valid())return;data=s;balance.textContent=money(s.balance)+' PC';free.textContent=s.free_available?'Disponible':'Utilisé';paid.textContent=s.paid_remaining+' / 5';model.balance=Number(s.balance);
+  history.replaceChildren();if(!s.history?.length)history.append(el('p','','Aucun tour pour le moment.'));
+  for(const entry of s.history||[]){const row=el('div','fw-history-row');const info=el('div');info.append(el('strong','',entry.label),el('small','',new Date(entry.created_at).toLocaleString('fr-FR',{timeZone:'Europe/Paris',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})));row.append(info,el('span','',entry.cost===0?'Gratuit':'−8 PC'));history.append(row)}
+  const busy=wheelBusy.has(uid),pending=getPending();btn.disabled=busy||(!pending&&!s.free_available&&(s.paid_remaining<=0||Number(s.balance)<8));
+  btn.textContent=busy?'Tour en cours…':pending?'Vérifier mon dernier tour':s.free_available?'Lancer mon tour gratuit':s.paid_remaining<=0?'Limite du jour atteinte':Number(s.balance)<8?'Solde insuffisant':'Tourner · 8 PC';
+ }
+ async function load(){try{const s=err(await db.rpc('club_wheel_status'));if(!valid())return;draw(s);status.textContent=getPending()?'Un tour précédent doit être vérifié.':s.free_available?'Ton tour gratuit est disponible.':s.paid_remaining<=0?'Reviens demain pour ton prochain tour gratuit.':'Chaque tour supplémentaire coûte 8 PC.'}catch(e){if(valid()){status.textContent='Roue indisponible : '+e.message;btn.textContent='Réessayer';btn.disabled=false}}}
+ btn.addEventListener('click',async()=>{
+  if(wheelBusy.has(uid)||!valid())return;
+  if(!data){await load();return}
+  let pending=getPending();
+  if(!pending){
+   if(!data.free_available&&(data.paid_remaining<=0||Number(data.balance)<8))return;
+   pending={id:crypto.randomUUID(),free:!!data.free_available};savePending(pending);
+  }
+  wheelBusy.add(uid);btn.disabled=true;btn.textContent='Tour en cours…';status.textContent='Tirage en cours…';
+  try{
+   const response=await db.rpc('club_wheel_spin',{p_request:pending.id,p_free:pending.free});
+   if(response.error){
+    if(response.error.code==='P0001'||response.status===400||response.status===401||response.status===403)savePending(null);
+    throw Error(response.error.message);
+   }
+   const result=response.data;savePending(null);
+   if(!result||!wheelPrizes.some(p=>p[0]===result.prize))throw Error('Résultat indisponible. Consulte l’historique.');
+   if(valid()){
+    const index=wheelPrizes.findIndex(p=>p[0]===result.prize),target=(360-index*step)%360;
+    rotation+=4*360+(target-(rotation%360)+360)%360;
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduced)wheel.style.transition='none';
+    wheel.style.transform='rotate('+rotation+'deg)';
+    if(!reduced)await new Promise(resolve=>setTimeout(resolve,2400));
+   }
+   if(src().user?.id===uid){
+    model.balance=Number(result.status.balance);
+    pages('club_v2_activity',q=>q.eq('user_id',uid).order('id')).then(rows=>{if(src().user?.id===uid)model.activity=rows}).catch(console.warn);
+    document.dispatchEvent(new Event('club-challenge-points-changed'));document.dispatchEvent(new Event('five-bet-points-changed'));document.dispatchEvent(new Event('club-community-changed'));
+   }
+   if(valid()){status.textContent=result.prize==='none'?'Aucun gain pour ce tour.':'Gain : '+result.label+' !';status.dataset.gain=result.prize==='none'?'no':'yes';draw(result.status)}
+  }catch(e){if(valid()){await load();status.textContent='Tour non confirmé : '+e.message;delete status.dataset.gain}}
+  finally{wheelBusy.delete(uid);if(valid()&&data)draw(data);else if(src().user?.id===uid&&tab==='wheel')paint()}
+ });
+ load();
+}
+const wheelCss=String.raw`
+.fw-root{color:#f4f6f2;width:100%;margin:0 auto 28px}.fw-root *{box-sizing:border-box}.fw-head{margin:0 0 18px;padding:24px;border:1px solid #3e4a39;background:linear-gradient(120deg,#202c20,#101612);border-radius:16px}.fw-kicker{color:#d9ff32;letter-spacing:2px;font:800 11px/1.2 Arial,sans-serif}.fw-head h2{margin:8px 0;font-size:clamp(25px,4vw,43px);line-height:1.04}.fw-head p,.fw-odds>p{color:#bfc8bf;margin:8px 0;font-size:13px;line-height:1.5}.fw-main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}.fw-panel{min-width:0;background:#171c18;border:1px solid #38433a;border-radius:16px;padding:18px}.fw-aside{display:grid;gap:14px}.fw-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.fw-stat{background:#111713;border:1px solid #354135;border-radius:10px;padding:12px 6px;text-align:center}.fw-stat small{display:block;color:#aab8a9;font-size:10px;margin-bottom:5px}.fw-stat strong{font-size:clamp(12px,2vw,18px);color:#e2ff85}.fw-stage{position:relative;width:min(100%,390px);aspect-ratio:1;margin:24px auto}.fw-wheel{border:6px solid #d5decc;border-radius:50%;width:100%;height:100%;position:relative;box-shadow:0 0 0 5px #374537,0 12px 32px #0008;overflow:hidden;transition:transform 2.4s cubic-bezier(.12,.72,.16,1)}.fw-wheel-label{position:absolute;transform:translate(-50%,-50%);font-size:clamp(9px,1.4vw,14px);font-weight:900;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap;pointer-events:none}.fw-hub{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:22%;aspect-ratio:1;border:3px solid #c9ef49;background:#121b13;border-radius:50%;display:grid;place-items:center;font-size:clamp(13px,3vw,25px);font-weight:950;letter-spacing:-1px;color:#d9ff32;box-shadow:0 2px 12px #0009}.fw-pointer{position:absolute;top:-9px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:27px solid #f6f9ed;filter:drop-shadow(0 2px 3px #000)}.fw-spin{display:block;width:100%;border:0;border-radius:10px;background:#d9ff32;color:#142015;font-size:15px;font-weight:900;padding:15px;cursor:pointer}.fw-spin:disabled{background:#3a4639;color:#b5c3b4;cursor:not-allowed}.fw-spin:focus-visible{outline:2px solid white;outline-offset:3px}.fw-status{text-align:center;font-size:15px;line-height:1.4;min-height:44px;margin:12px 0 4px;color:#e0e9df}.fw-status[data-gain=yes]{font-weight:900;color:#d9ff32}.fw-reset{display:block;font-size:11px;text-align:center;color:#a7b3a5}.fw-panel h3{margin:0 0 14px;font-size:18px}.fw-odds-row,.fw-history-row{display:flex;align-items:center;gap:10px;border-bottom:1px solid #303c31;padding:10px 0;font-size:13px}.fw-odds-row strong,.fw-history-row>span{margin-left:auto;white-space:nowrap}.fw-dot{flex:none;width:12px;height:12px;border-radius:3px;border:1px solid #b5c6ac66}.fw-note{display:block;font-size:11px;line-height:1.55;color:#b5c2b4;margin-top:12px}.fw-history-row>div{min-width:0;display:grid;gap:5px}.fw-history-row small{color:#aab7a8;font-size:11px}.fw-history-list>p{font-size:13px;color:#aab7a8}.fw-history-row:last-child,.fw-odds-row:last-of-type{border-bottom:0}@media(max-width:850px){.fw-main{grid-template-columns:1fr}.fw-stage{width:min(86%,390px)}}@media(max-width:400px){.fw-panel{padding:12px}.fw-stage{width:95%}.fw-wheel-label{font-size:10px}.fw-stats{gap:4px}.fw-head{padding:16px}}@media(prefers-reduced-motion:reduce){.fw-wheel{transition:none}}
+`;
 
 paint();queueRefresh();initializeCommunity()
 })();
