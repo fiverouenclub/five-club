@@ -56,3 +56,7 @@ body.v2{background:var(--v2-base)!important;color:var(--v2-text);font-family:Int
 .v2 .v2-home-chat .comments-area{border-color:#698548!important;box-shadow:0 10px 32px #0005}
 .v2 .v2-home-chat .chat-list{height:clamp(280px,49vh,540px);max-height:none;min-height:230px}
 @media(max-width:650px){.v2 .v2-home-chat .chat-list{height:clamp(230px,40vh,390px);max-height:none}}
+
+/* Ergonomie du vestiaire */
+.v2-nav-group{padding:0 0 5px 12px;color:var(--v2-muted)}.v2-nav-group summary{cursor:pointer;font-size:11px;padding:7px 4px;list-style-position:inside}.v2-nav-group button{font-size:12px;padding:8px 10px}.v2-nav-group button[aria-current=page]{border-color:#496737}.v2-nav-group summary:focus-visible{outline:2px solid var(--v2-accent)}
+@media(max-width:850px){.v2-nav-group{display:none!important}}
