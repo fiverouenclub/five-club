@@ -47,13 +47,11 @@ btn.addEventListener('click',async()=>{
  }catch(e){if(token===epoch){msg.textContent='Impossible de récupérer : réessaie.';btn.disabled=false;btn.textContent='Récupérer mes 5 PC';schedule(10000);}}
  finally{busy=false;if(token!==epoch)refresh();}
 });
-db.auth.onAuthStateChange(event=>{
- if(event==='TOKEN_REFRESHED'||event==='USER_UPDATED')return;
+let authUid;db.auth.onAuthStateChange((event,s)=>{
+ if(event==='TOKEN_REFRESHED'||event==='USER_UPDATED')return;const next=s?.user?.id||null;if(authUid===next)return;authUid=next;
  epoch++;userId=null;box.hidden=true;clearTimeout(timer);setTimeout(refresh,0);
 });
-window.addEventListener('focus',refresh);
 window.addEventListener('resize',adjust);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 try{const a=parent.document.getElementById('awardsHomeCard');if(a)new MutationObserver(adjust).observe(a,{attributes:true,attributeFilter:['hidden','style','class']});}catch{}
 refresh();
 })();

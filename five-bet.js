@@ -74,7 +74,6 @@ function render(){content.replaceChildren();if(!model)return;badge.textContent=f
  if(model.admin){const admin=pane(content,'Administration FIVE BET');adminForm(admin);const tickets=pane(admin,'Tickets des membres');const controls=el(tickets,'div','fb-actions');const s=el(controls,'select','fb-select');for(const [v,label] of [['pending','En attente'],['all','Tous les tickets'],['accepted','Acceptés'],['won','Gagnants'],['lost','Perdus'],['refused','Refusés'],['refunded','Remboursés']]){const opt=el(s,'option','',label);opt.value=v}const list=el(tickets,'div');function paint(){list.replaceChildren();const a=model.tickets.filter(t=>s.value==='all'||s.value===t.status);if(!a.length)el(list,'p','fb-muted','Aucun ticket.');a.forEach(t=>ticketCard(list,t,true))}s.onchange=paint;paint();}
 }
 fold.addEventListener('toggle',()=>{if(fold.open)refresh()});
-document.addEventListener('club-challenge-points-changed',()=>refresh());
-db.auth.onAuthStateChange(event=>{if(event==='TOKEN_REFRESHED'||event==='USER_UPDATED')return;epoch++;model=null;badge.textContent='';content.replaceChildren();status.textContent='';setTimeout(refresh,0)});
+let authUid;db.auth.onAuthStateChange((event,s)=>{if(event==='TOKEN_REFRESHED'||event==='USER_UPDATED')return;const next=s?.user?.id||null;if(authUid===next)return;authUid=next;epoch++;model=null;badge.textContent='';content.replaceChildren();status.textContent='';setTimeout(refresh,0)});
 refresh();
 })();

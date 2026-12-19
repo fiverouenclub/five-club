@@ -73,22 +73,61 @@ function session(api){return api.state().user?.id}
 function allowed(api){return !!session(api)&&api.state().isAdmin===true}
 function ensureAdmin(api,uid){if(!allowed(api)||session(api)!==uid)throw Error('Mode Administrateur requis.')}
 async function rows(api,table,build){const list=[];for(let i=0;;i+=250){const batch=error(await build(api.db.from(table).select('*')).range(i,i+249));list.push(...batch);if(batch.length<250)return list}}
-async function collectionRows(api){const result=[];for(let i=0;;i+=250){const batch=error(await api.db.rpc('club_card_collection').order('published_at',{ascending:false}).order('id').range(i,i+249));result.push(...batch);if(batch.length<250)return result}}
+async function collectionRows(api){const result=[];for(let i=0;;i+=250){const batch=error(await api.db.rpc('club_card_collection').order('overall',{ascending:false}).order('player_name').order('id').range(i,i+249));result.push(...batch);if(batch.length<250)return result}}
 function mediaManager(api){const cache=new Map();return async path=>{if(!path)return null;const k=session(api)+':'+path;if(!cache.has(k)){cache.set(k,(async()=>{const r=error(await api.db.storage.from(assetBucket).createSignedUrl(path,300));return loadImage(r.signedUrl)})().catch(e=>{cache.delete(k);throw e}))}return cache.get(k)}}
 function download(canvas,c){return blobFromCanvas(canvas).then(b=>{const url=URL.createObjectURL(b),a=dom('a'),name=(c.player_name+'-'+c.collection).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9-]+/ig,'-');a.href=url;a.download='FIVE-'+name+'.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)})}
 function feedback(root,text,bad=false){const status=root.querySelector('.fcs-feedback');if(status){status.textContent=text;status.dataset.error=String(bad)}}
 function scaffold(parent,title){const root=dom('section','fcs-root v2-card full'),header=dom('div','fcs-head'),h=dom('h2','',title),status=dom('p','fcs-feedback','');status.setAttribute('role','status');header.append(h);root.append(header,status);parent.append(root);return {root,header,status}}
-async function renderTile(api,c,parent,media,ctl){
- const tile=dom('article','fcs-tile'),canvas=createCanvas(),f=frame(canvas,c);canvas.setAttribute('aria-label',c.collection+' de '+c.player_name+' · '+c.overall+' GEN');draw(canvas,c,null,null);tile.append(f);
+const sortCards=(a,b)=>Number(b.overall)-Number(a.overall)||String(a.player_name).localeCompare(String(b.player_name),'fr')||String(b.published_at||'').localeCompare(String(a.published_at||''))||String(a.id).localeCompare(String(b.id));
+async function renderTile(api,c,parent,media,ctl,open=null){
+ const tile=dom('article','fcs-tile'),canvas=createCanvas(),f=frame(canvas,c);canvas.setAttribute('aria-label',c.collection+' de '+c.player_name+' · '+c.overall+' GEN');draw(canvas,c,null,null);if(open){const openCard=dom('button','fcs-card-open');openCard.type='button';openCard.setAttribute('aria-label','Voir les statistiques détaillées et commentaires de '+c.player_name+' · '+c.collection);openCard.onclick=()=>open(c);openCard.append(f);tile.append(openCard)}else tile.append(f);
  const meta=dom('div','fcs-meta');meta.append(dom('strong','',c.player_name),dom('span','',c.collection+' · '+c.overall+' GEN'));tile.append(meta);const actions=dom('div','fcs-actions');tile.append(actions);parent.append(tile);
  let loaded=Promise.all([media(c.photo_path),media(c.background_path)]).then(([p,b])=>{draw(canvas,c,p,b);return true}).catch(()=>{tile.append(dom('small','fcs-warn','Image indisponible : aperçu sans média.'));return false});
- actions.append(button('PNG HD',async()=>{if(!await loaded)throw Error('Le média de cette carte est indisponible.');await download(canvas,c)}));if(ctl)ctl(actions,tile);
+ if(open)actions.append(button('Stats & commentaires',()=>open(c),'primary'));actions.append(button('PNG HD',async()=>{if(!await loaded)throw Error('Le média de cette carte est indisponible.');await download(canvas,c)}));if(ctl)ctl(actions,tile);
  return tile;
+}
+
+// A detail is opened only on explicit click; comments never redraw the collection.
+function openCardDetail(api,root,c,media){
+ const uid=session(api);if(!uid||!root.isConnected)return;
+ const prior=root.querySelector('.fcs-detail-dialog');if(prior){prior.close?.();prior.remove()}
+ const d=dom('dialog','fcs-detail-dialog'),head=dom('header','fcs-detail-head'),title=dom('h2','',c.player_name+' · '+c.collection),close=button('✕ Fermer',()=>{d.close?.();d.remove()});d.setAttribute('aria-label','Fiche détaillée de '+c.player_name);head.append(title,close);d.append(head);
+ const overview=dom('div','fcs-detail-overview'),preview=dom('div','fcs-detail-art'),canvas=createCanvas();canvas.setAttribute('aria-label',c.collection+' de '+c.player_name);draw(canvas,c,null,null);preview.append(frame(canvas,c));overview.append(preview);
+ Promise.all([media(c.photo_path),media(c.background_path)]).then(([p,b])=>{if(d.isConnected)draw(canvas,c,p,b)}).catch(()=>{if(d.isConnected)preview.append(dom('small','fcs-warn','Portrait ou fond indisponible.'))});
+ const summary=dom('div','fcs-detail-score');summary.append(dom('strong','fcs-gen',c.overall+' GEN'),dom('span','fcs-detail-position',(POS[c.position]||c.position)+' · '+c.position),dom('span','fcs-muted',c.published_at?'Publiée le '+displayDate(c.published_at):''));if(c.bonus>0)summary.append(dom('span','fcs-detail-bonus','+'+c.bonus+' bonus d’édition (plafond 99)'));
+ const ratingsList=Array.isArray(c.ratings)?c.ratings:ratings(c.base_stats,c.detail_stats,c.bonus);
+ for(const [i,[name,short]] of groups(c.position).entries()){const line=dom('div','fcs-detail-line'),bar=dom('div','fcs-detail-track'),fill=dom('i');fill.style.width=num(ratingsList[i],0,99)+'%';bar.append(fill);line.append(dom('span','',name),bar,dom('b','',String(ratingsList[i])));summary.append(line)}
+ overview.append(summary);d.append(overview);
+ const stats=dom('section','fcs-detail-section');stats.append(dom('h3','','Statistiques détaillées'));if(!c.detail_stats)stats.append(dom('p','fcs-muted','Cette édition utilise les six statistiques principales. Aucune sous-note n’a été enregistrée.'));
+ const statGrid=dom('div','fcs-detail-stat-grid');groups(c.position).forEach(([name,short,labels],i)=>{const box=dom('article','fcs-detail-stat'),base=c.detail_stats?ratings(c.base_stats,c.detail_stats,0)[i]:c.base_stats[i];const t=dom('div','fcs-stat-head');t.append(dom('strong','',name),dom('small','',WEIGHTS[c.position][i]+' % du GEN'),dom('b','',ratingsList[i]+'/99'));box.append(t,dom('small','fcs-muted','Note de base : '+base));if(c.detail_stats)labels.forEach((label,j)=>{const line=dom('div','fcs-substat');line.append(dom('span','',label),dom('b','',String(c.detail_stats[i*3+j])));box.append(line)});statGrid.append(box)});stats.append(statGrid);d.append(stats);
+ const comments=dom('section','fcs-detail-section fcs-comment-section'),commentHead=dom('div','fcs-detail-head'),commentTitle=dom('h3','','Commentaires'),commentList=dom('div','fcs-comments-list'),status=dom('p','fcs-comment-status','');status.setAttribute('role','status');
+ const form=dom('form','fcs-comment-form'),text=dom('textarea');text.maxLength=1000;text.rows=3;text.placeholder='Ton avis sur cette carte…';text.setAttribute('aria-label','Écrire un commentaire');text.required=true;
+ const send=dom('button','v2-btn primary','Publier');send.type='submit';form.append(text,send);
+ commentHead.append(commentTitle,button('Actualiser les commentaires',()=>loadComments()));comments.append(commentHead,commentList,form,status);d.append(comments);root.append(d);
+ if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','');
+ d.addEventListener?.('close',()=>d.remove());
+ let names=new Map(),sequence=0,limit=100,writing=false;
+ const alive=()=>d.isConnected&&session(api)===uid;
+ function commentError(e){if(alive()){status.textContent=e.message||String(e);status.dataset.error='true'}}
+ async function loadComments(){
+  const token=++sequence;if(!alive())return;
+  try{
+   const [r,people]=await Promise.all([api.db.from('club_card_comments').select('id,user_id,body,created_at').eq('card_id',c.id).order('created_at',{ascending:false}).order('id',{ascending:false}).range(0,limit-1),names.size?Promise.resolve(null):api.db.rpc('club_member_directory')]);
+   if(!alive()||token!==sequence)return;const data=error(r)||[];
+   if(people&&!people.error)names=new Map((people.data||[]).map(p=>[p.user_id,p.display_name]));
+   commentTitle.textContent='Commentaires';commentList.replaceChildren();
+   if(!data.length)commentList.append(dom('p','fcs-muted','Aucun commentaire pour le moment. Lance la discussion !'));
+   for(const post of data){const line=dom('article','fcs-comment'),meta=dom('div','fcs-comment-meta');meta.append(dom('strong','',names.get(post.user_id)||(post.user_id===uid?'Moi':'Membre du club')),dom('small','',displayDate(post.created_at)));line.append(meta,dom('p','',post.body));if(post.user_id===uid||allowed(api)){line.append(button('Supprimer',async()=>{if(!alive()||(!allowed(api)&&post.user_id!==uid))throw Error('Suppression non autorisée.');if(!confirm('Supprimer ce commentaire ?'))return;try{error(await api.db.from('club_card_comments').delete().eq('id',post.id).select('id').single());await loadComments();if(alive())status.textContent='Commentaire supprimé.'}catch(e){commentError(e)}}))}commentList.append(line)}
+   if(data.length===limit&&limit<1000)commentList.append(button('Voir les commentaires précédents',()=>{limit+=100;return loadComments()}));
+  }catch(e){if(token===sequence)commentError(e)}
+ }
+ form.onsubmit=async e=>{e.preventDefault();if(writing||!alive())return;const body=text.value.trim();if(!body||body.length>1000){commentError(Error('Le commentaire doit contenir 1 à 1000 caractères.'));return}writing=true;send.disabled=true;status.textContent='Publication…';status.dataset.error='false';try{error(await api.db.from('club_card_comments').insert({card_id:c.id,body}));if(!alive())return;text.value='';await loadComments();if(alive())status.textContent='Commentaire publié.'}catch(e){commentError(e)}finally{writing=false;send.disabled=false}};
+ status.textContent='Chargement…';loadComments().then(()=>{if(alive()&&status.textContent==='Chargement…')status.textContent=''});return d;
 }
 async function mountAlbum(api,parent,userId=null){
  const {root,header}=scaffold(parent,userId?'Album de cartes':'Collections Five Rouen Club'),uid=session(api);if(!uid)return;
  if(allowed(api))header.append(button('Ouvrir le studio',()=>api.goto('admin','card-studio'),'primary'));
- if(!userId)header.append(button('Anciennes cartes importées',()=>api.goto('club','cartes')));
+ if(!userId){const info=dom('aside','fcs-collection-info');info.append(dom('strong','','🏆 UP du TOP 6 de la semaine'),dom('p','','Certaines cartes ont bénéficié d’une hausse de notes grâce au TOP 6 des meilleurs joueurs de la semaine. Le classement est présenté du GEN le plus élevé au plus faible.'));root.append(info)}
  const content=dom('div','fcs-gallery-body');root.append(content);feedback(root,'Chargement des cartes…');
  try{
   if(api.demo){feedback(root,'Les éditions publiées apparaîtront ici.');return}
@@ -96,9 +135,9 @@ async function mountAlbum(api,parent,userId=null){
   if(!root.isConnected||session(api)!==uid)return;
   const ids=new Set(api.state().players.filter(p=>p.account_id===userId).map(p=>p.id)),cards=all.filter(c=>(!userId||ids.has(c.player_id)||(!api.state().players.find(p=>p.id===c.player_id)?.account_id&&c.member_id===userId)));
   let favorite=error(fav)?.card_id||null;const media=mediaManager(api),search=field(content,'Rechercher','search',''),filter=field(content,'Collection','select','',[['','Toutes'],...Array.from(new Set(cards.map(c=>c.collection))).sort().map(x=>[x,x])]),grid=dom('div','fcs-gallery');content.append(grid);
-  const own=userId===uid;
-  function refresh(){grid.replaceChildren();let visible=cards.filter(c=>(!filter.value||c.collection===filter.value)&&(c.player_name+' '+c.collection).toLocaleLowerCase('fr').includes(search.value.toLocaleLowerCase('fr'))).sort((a,b)=>Number(b.id===favorite)-Number(a.id===favorite));if(!visible.length){grid.append(dom('p','',cards.length?'Aucune carte correspondante.':'Aucune édition créée dans le studio pour le moment. Les cartes importées restent disponibles.'));return}
-   for(const c of visible)renderTile(api,c,grid,media,(actions,tile)=>{if(c.id===favorite)tile.prepend(dom('span','fcs-favorite','★ Carte favorite'));if(own){actions.append(button(c.id===favorite?'Retirer la favorite':'★ Mettre en avant',async()=>{if(session(api)!==uid)throw Error('Session modifiée.');if(c.id===favorite){error(await api.db.from('club_card_favorites').delete().eq('user_id',uid));favorite=null}else{error(await api.db.from('club_card_favorites').upsert({user_id:uid,card_id:c.id},{onConflict:'user_id'}));favorite=c.id}refresh()}))}});
+  const own=userId===uid;const ordered=[...cards].sort(sortCards),ranks=new Map();let rank=0;ordered.forEach((c,i)=>{if(i===0||Number(c.overall)!==Number(ordered[i-1].overall))rank=i+1;ranks.set(c.id,rank)});
+  function refresh(){grid.replaceChildren();let visible=cards.filter(c=>(!filter.value||c.collection===filter.value)&&(c.player_name+' '+c.collection).toLocaleLowerCase('fr').includes(search.value.toLocaleLowerCase('fr'))).sort((a,b)=>(userId?Number(b.id===favorite)-Number(a.id===favorite):0)||sortCards(a,b));if(!visible.length){grid.append(dom('p','',cards.length?'Aucune carte correspondante.':'Aucune édition publiée pour le moment.'));return}
+   for(const c of visible)renderTile(api,c,grid,media,(actions,tile)=>{if(!userId)tile.prepend(dom('span','fcs-rank'+(ranks.get(c.id)===1?' first':''),'#'+ranks.get(c.id)));if(c.id===favorite)tile.prepend(dom('span','fcs-favorite','★ Carte favorite'));if(own){actions.append(button(c.id===favorite?'Retirer la favorite':'★ Mettre en avant',async()=>{if(session(api)!==uid)throw Error('Session modifiée.');if(c.id===favorite){error(await api.db.from('club_card_favorites').delete().eq('user_id',uid));favorite=null}else{error(await api.db.from('club_card_favorites').upsert({user_id:uid,card_id:c.id},{onConflict:'user_id'}));favorite=c.id}refresh()}))}},card=>openCardDetail(api,root,card,media));
   }
   search.oninput=refresh;filter.onchange=refresh;refresh();feedback(root,'');
  }catch(e){if(root.isConnected)feedback(root,'Album indisponible : '+e.message,true)}
@@ -191,6 +230,6 @@ async function mountStudio(api,parent){
  }
  try{await load();if(!alive())return;await start(players[0]);feedback(root,'')}catch(e){if(alive())feedback(root,'Studio indisponible : '+e.message,true)}
 }
-const exports={WEIGHTS,POS,PRESETS,groups,ratings,gen,modelFor,draw,mountStudio,mountAlbum,legacyPosition,published};
+const exports={WEIGHTS,POS,PRESETS,groups,ratings,gen,modelFor,draw,mountStudio,mountAlbum,legacyPosition,published,sortCards,openCardDetail};
 if(typeof module!=='undefined'&&module.exports)module.exports=exports;else root.FiveCardStudio=exports;
 })(typeof window==='undefined'?globalThis:window);

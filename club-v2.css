@@ -49,3 +49,10 @@ body.v2{background:var(--v2-base)!important;color:var(--v2-text);font-family:Int
 .cc-shared-proofs{border-top:1px solid #435944;margin-top:12px;padding-top:12px}.cc-shared-card{padding:10px;margin:9px 0;border:1px solid #3e5544;border-radius:8px;background:#17251c}.cc-shared-card .cc-media{max-height:380px;object-fit:contain}.cc-share-consent{display:flex;align-items:flex-start;gap:8px;color:#c6e5c4;font-size:12px;margin:10px 0}.cc-share-consent input{accent-color:#a8ff35;flex-shrink:0}
 @media(max-width:650px){.member-notify-popup{top:68px;right:8px;width:calc(100vw - 16px)}.member-avatar.large{width:62px;height:62px;flex-basis:62px}.member-bell{padding:5px;font-size:12px}.v2 .account{margin-right:0;gap:3px}.v2 .brand{font-size:15px}.member-top{gap:7px}}
 @media(max-width:850px){#accountMemberRank{display:none!important}}
+
+/* The actual chat (same input, audio, notice and live messages) is the
+   first member section on the home screen. Do not duplicate its DOM. */
+.v2 .club-chat-wrap.v2-home-chat{margin:0 0 22px!important;display:block}
+.v2 .v2-home-chat .comments-area{border-color:#698548!important;box-shadow:0 10px 32px #0005}
+.v2 .v2-home-chat .chat-list{height:clamp(280px,49vh,540px);max-height:none;min-height:230px}
+@media(max-width:650px){.v2 .v2-home-chat .chat-list{height:clamp(230px,40vh,390px);max-height:none}}

@@ -6,7 +6,7 @@ const src=()=>demo?demoState:state;
 const demoState={user:{id:'demo'},profile:{display_name:'Membre démo'},isAdmin:true,realAdmin:true,players:[{id:'p1',account_id:'demo',display_name:'Membre démo',overall:82,goals:8,assists:5,pace:80,shooting:82,passing:83,dribbling:78,defending:62,physical:81},{id:'p2',display_name:'Joueur exemple',overall:79,goals:6,assists:8,pace:85,shooting:75,passing:89,dribbling:84,defending:58,physical:71}],matches:[]};
 const kinds={news:'Actualités',notification:'Notifications',gallery:'Galerie',poll:'Sondages',shop:'Boutique PC',objective:'Objectifs quotidiens',badge:'Badges',season:'Saisons',hall:'Hall of Fame'};
 const menus={home:['⌂','Accueil'],club:['⚽','Club'],social:['☏','Social'],play:['✦','Défis & PC'],profile:['◎','Profil'],admin:['⚙','Gestion']};
-const groups={club:[['awards','TOP 6 & votes'],['matchs','Matchs'],['resultats','Résultats'],['equipe','Équipes'],['collections','Cartes du club'],['cartes','Cartes importées'],['classement','Classement'],['compare','Comparateur'],['season','Saisons'],['hall','Hall of Fame']],social:[['chat','Chat'],['news','Actualités'],['gallery','Galerie'],['poll','Sondages'],['notification','Notifications']],play:[['defis','Défis'],['five-bet','FIVE BET'],['shop','Boutique PC'],['objective','Objectifs']],profile:[['me','Mon profil'],['directory','Les membres'],['album','Mon album'],['badge','Badges'],['install','Installer l’appli']]};
+const groups={club:[['awards','TOP 6 & votes'],['matchs','Matchs'],['resultats','Résultats'],['equipe','Équipes'],['collections','Cartes du club'],['classement','Classement'],['compare','Comparateur'],['season','Saisons'],['hall','Hall of Fame']],social:[['chat','Chat'],['news','Actualités'],['gallery','Galerie'],['poll','Sondages'],['notification','Notifications']],play:[['defis','Défis'],['five-bet','FIVE BET'],['shop','Boutique PC'],['objective','Objectifs']],profile:[['me','Mon profil'],['directory','Les membres'],['album','Mon album'],['badge','Badges'],['install','Installer l’appli']]};
 const titles={home:'Vestiaire',admin:'Centre de gestion','card-studio':'FIVE CARD STUDIO',collections:'Collections du club',album:'Mon album',chat:'Chat du club',me:'Mon profil',directory:'Les membres',member:'Profil joueur',compare:'Comparateur de joueurs',install:'Installer Five Rouen Club',awards:'Player Awards'};
 const el=(tag,cls,txt)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(txt!==undefined)a.textContent=txt;return a};
 const q=(s)=>document.querySelector(s), id=(s)=>document.getElementById(s);
@@ -31,9 +31,9 @@ const tabs=el('div','v2-tabs');tabs.setAttribute('aria-label','Rubriques');
 const host=el('div','v2-content');host.id='v2Content';
 const dash=el('div','v2-content');dash.id='v2Dashboard';
 const bar=el('div','v2-notice');bar.hidden=true;bar.setAttribute('role','status');
-const main=q('main');document.body.classList.add('v2');document.body.append(nav);main.prepend(heading,tabs,bar,dash);main.append(host);
+const main=q('main');document.body.classList.add('v2');document.body.append(nav);const homeChat=q('.club-chat-wrap');if(homeChat){homeChat.hidden=true;main.prepend(heading,tabs,bar,homeChat,dash)}else main.prepend(heading,tabs,bar,dash);main.append(host);
 function message(t){bar.textContent=t;bar.hidden=false;clearTimeout(message.timer);message.timer=setTimeout(()=>bar.hidden=true,7000)}
-function goto(a,b){if(a==='admin'&&!src().isAdmin)a='home';route=a;tab=b||(groups[a]?.[0][0]||a);if(a==='club'&&!b)tab='equipe';if(a==='social'&&!b)tab='chat';if(a==='play'&&!b)tab='defis';paint();window.scrollTo({top:0,behavior:'auto'});if(!demo&&src().user){try{sessionStorage.setItem('five-v2-route:'+src().user.id,JSON.stringify([route,tab==='member'?'directory':tab]))}catch{}}}
+function goto(a,b){if(a==='club'&&b==='cartes')b='collections';if(a==='admin'&&!src().isAdmin)a='home';route=a;tab=b||(groups[a]?.[0][0]||a);if(a==='club'&&!b)tab='equipe';if(a==='social'&&!b)tab='chat';if(a==='play'&&!b)tab='defis';paint();window.scrollTo({top:0,behavior:'auto'});if(!demo&&src().user){try{sessionStorage.setItem('five-v2-route:'+src().user.id,JSON.stringify([route,tab==='member'?'directory':tab]))}catch{}}}
 function link(txt,a,b){return button(txt,()=>goto(a,b))}
 const legacy={'chat':'clubChat','defis':'fold-defis','five-bet':'fold-five-bet','matchs':'fold-matchs','resultats':'fold-resultats','equipe':'fold-equipe','cartes':'fold-cartes','classement':'fold-classement'};
 function paint(){
@@ -49,7 +49,7 @@ function paint(){
  tabs.replaceChildren();tabs.hidden=!member||!groups[route];
  if(!tabs.hidden)for(const [k,l] of groups[route]){const b=link(l,route,k);b.setAttribute('aria-current',k===tab?'page':'false');tabs.append(b)}
  const home=id('homeFold');if(home){home.hidden=route!=='home';home.open=route==='home'}
- const wrap=q('.club-chat-wrap');if(wrap)wrap.hidden=!(member&&tab==='chat');
+ const wrap=q('.club-chat-wrap');if(wrap){const wasHidden=wrap.hidden;wrap.hidden=!(member&&(tab==='chat'||route==='home'));wrap.classList.toggle('v2-home-chat',member&&route==='home');if(wasHidden&&!wrap.hidden&&typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{const list=id('commentList');if(list&&!wrap.hidden)list.scrollTop=list.scrollHeight})}
  for(const [key,elementId] of Object.entries(legacy)){if(key==='chat')continue;const a=id(elementId);if(a){a.hidden=!(member&&tab===key);a.open=!a.hidden}}
  const foldlist=q('.club-fold-list');if(foldlist)foldlist.hidden=!member||!legacy[tab]||tab==='chat';
  dash.hidden=!member||route!=='home';host.hidden=!member||route==='home'||(!demo&&!!legacy[tab]);
@@ -59,7 +59,7 @@ function paint(){
 function dashboard(){
  dash.replaceChildren();const g=grid();const s=src(), greeting=card('Bienvenue dans ton vestiaire','wide v2-hero-panel');
  greeting.append(el('span','v2-chip',active('season')[0]?.title||'FIVE ROUEN CLUB'),el('p','','Retrouve tes performances, tes défis et les dernières nouvelles.'),link('Voir les TOP 6','club','awards'));g.append(greeting);
- const pc=card('Mes Points de classe','metric');pc.append(el('strong','v2-number',model.balance===null?'—':money(model.balance)+' PC'),link('Mes défis','play','defis'));g.append(pc);
+ const pc=card('Mes Points de classe','metric'),balanceLabel=el('strong','v2-number',model.balance===null?'—':money(model.balance)+' PC');balanceLabel.id='v2HomeBalance';pc.append(balanceLabel,link('Mes défis','play','defis'));g.append(pc);
  const prog=card('Progression','metric');prog.append(el('strong','v2-number','Niv. '+level()),progress(xp()%100),el('small','',money(xp())+' XP · '+(100-xp()%100)+' XP avant le niveau suivant'),link('Mon profil','profile','me'));g.append(prog);
  const next=card('Prochain rendez-vous');const m=s.matches.filter(m=>m.status!=='completed'&&new Date(m.starts_at)>=new Date()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))[0];next.append(el('h3','',m?.title||'À confirmer'),el('p','',m?formatDate(m.starts_at)+' · '+(m.venue||'Lieu à confirmer'):'Aucun prochain match annoncé.'),link('Calendrier','club','matchs'));g.append(next);
  const n=card('À la une');const latest=active('news')[0]||active('notification')[0];n.append(el('h3','',latest?.title||'Actualités du club'),el('p','',latest?.body||'Les annonces du club apparaîtront ici.'),link('Voir les actualités','social','news'));g.append(n);
@@ -113,7 +113,7 @@ function submit(txt,fn){const b=el('button','v2-btn primary',txt);b.type='submit
 function admin(){
  if(!src().isAdmin)return;
  const g=grid(),quick=card('Gestion du club','full'),links=el('div','v2-admin-links');
- for(const [ico,l,a,b] of [['⌂','Une & Top 6','home','home'],['☏','Modérer le chat / notice','social','chat'],['⚽','Équipes & joueurs','club','equipe'],['▣','FIVE CARD STUDIO','admin','card-studio'],['▣','Cartes importées & photos','club','cartes'],['▦','Matchs & résultats','club','matchs'],['★','Votes et Awards','club','awards'],['✦','Défis & points','play','defis'],['↗','Paris et tickets','play','five-bet']]){const x=el('button','v2-admin-link');x.append(el('span','',ico),document.createTextNode(l));x.onclick=()=>goto(a,b);links.append(x)}quick.append(links);g.append(quick);
+ for(const [ico,l,a,b] of [['⌂','Une & Top 6','home','home'],['☏','Modérer le chat / notice','social','chat'],['⚽','Équipes & joueurs','club','equipe'],['▣','FIVE CARD STUDIO','admin','card-studio'],['▦','Matchs & résultats','club','matchs'],['★','Votes et Awards','club','awards'],['✦','Défis & points','play','defis'],['↗','Paris et tickets','play','five-bet']]){const x=el('button','v2-admin-link');x.append(el('span','',ico),document.createTextNode(l));x.onclick=()=>goto(a,b);links.append(x)}quick.append(links);g.append(quick);
  if(!model.ready){g.append(statusCard('Gestion des nouveaux modules'));host.append(g);return}
  const selector=card('Publications et récompenses','full'),select=el('div','v2-tabs');for(const [k,l] of Object.entries(kinds)){const b=button(l,()=>{adminKind=k;editId=null;paint()});b.setAttribute('aria-current',adminKind===k?'page':'false');select.append(b)}selector.append(select);g.append(selector);
  const editor=card(editId?'Modifier '+kinds[adminKind]:'Créer · '+kinds[adminKind],'half'),form=el('form','v2-form'),old=model.content.find(c=>c.id===editId),payload=old?.payload||{};
@@ -147,9 +147,9 @@ function admin(){
 }
 async function pages(table,build){const result=[];for(let start=0;;start+=500){const batch=err(await build(db.from(table).select('*')).range(start,start+499));result.push(...batch);if(batch.length<500)return result}}
 async function refresh(force=false){
- if(demo){paint();return}const s=src(),u=s.user?.id,admin=s.isAdmin===true;if(!u){gen++;model={uid:null,admin:false,content:[],activity:[],adminActivity:[],profile:null,balance:null,validated:0,polls:{},members:[],ready:false,error:'',loading:false};paint();return}
+ if(demo){paint();return}const s=src(),u=s.user?.id,admin=s.isAdmin===true;if(s.sessionInitializing&&u)return;if(!u){gen++;model={uid:null,admin:false,content:[],activity:[],adminActivity:[],profile:null,balance:null,validated:0,polls:{},members:[],ready:false,error:'',loading:false};paint();return}
  if(model.loading&&!force&&model.uid===u&&model.admin===admin)return;
- if(model.uid!==u||model.admin!==admin){model={uid:u,admin,content:[],activity:[],adminActivity:[],profile:null,balance:null,validated:0,polls:{},members:[],ready:false,error:'',loading:false};editId=null;try{const r=JSON.parse(sessionStorage.getItem('five-v2-route:'+u)||'null');if(r&&menus[r[0]]&&(r[0]!=='admin'||admin)){route=r[0];tab=r[1]}}catch{}}
+ if(model.uid!==u||model.admin!==admin){model={uid:u,admin,content:[],activity:[],adminActivity:[],profile:null,balance:null,validated:0,polls:{},members:[],ready:false,error:'',loading:false};editId=null;try{const r=JSON.parse(sessionStorage.getItem('five-v2-route:'+u)||'null');if(r&&menus[r[0]]&&(r[0]!=='admin'||admin)){route=r[0];tab=r[0]==='club'&&r[1]==='cartes'?'collections':r[1]}}catch{}}
  const token=++gen;model.loading=true;paint();
  try{
   const [points,validated]=await Promise.all([pages('club_class_points',q=>q.eq('user_id',u).order('id')),db.from('club_challenge_entries').select('id',{count:'exact',head:true}).eq('user_id',u).eq('status','approved')]);
@@ -157,15 +157,15 @@ async function refresh(force=false){
   const [content,activity,prefs,polls,members,adminActivity]=await Promise.all([pages('club_v2_content',q=>q.order('created_at',{ascending:false}).order('id')),pages('club_v2_activity',q=>q.eq('user_id',u).order('id')),db.from('club_v2_profiles').select('bio,theme,avatar_path').eq('user_id',u).maybeSingle(),db.rpc('club_v2_poll_totals'),admin?pages('profiles',q=>q.order('id')):Promise.resolve([]),admin?pages('club_v2_activity',q=>q.order('created_at',{ascending:false}).order('id')):Promise.resolve([])]);
   if(token!==gen)return;model.content=content;model.activity=activity;model.profile=err(prefs);model.polls={};for(const r of err(polls)||[]){(model.polls[r.content_id]||={})[r.choice]=Number(r.total)}model.members=members;model.adminActivity=adminActivity;model.ready=true;model.error=''
  }catch(e){if(token!==gen)return;model.ready=false;model.error='Nouveaux modules non activés ou indisponibles. Les fonctions existantes restent accessibles.';console.warn('V2:',e.message)}
- finally{if(token===gen){model.loading=false;paint()}}
+ finally{if(token===gen){model.loading=false;const independent=['card-studio','collections','album'].includes(tab);if(!independent&&!['chat'].includes(tab))paint();else if(tab==='chat')document.body.dataset.profileTheme=model.profile?.theme||'vert'}}
 }
 function queueRefresh(){clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>refresh(),70)}
-document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const hash=a.getAttribute('href').slice(1);const map={accueil:['home'],clubChat:['social','chat'],matchs:['club','matchs'],resultats:['club','resultats'],equipe:['club','equipe'],cartes:['club','cartes'],classement:['club','classement'],defis:['play','defis'],'five-bet':['play','five-bet']};if(map[hash]&&src().user){e.preventDefault();e.stopImmediatePropagation();goto(...map[hash])}},true);
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const hash=a.getAttribute('href').slice(1);const map={accueil:['home'],clubChat:['social','chat'],matchs:['club','matchs'],resultats:['club','resultats'],equipe:['club','equipe'],cartes:['club','collections'],classement:['club','classement'],defis:['play','defis'],'five-bet':['play','five-bet']};if(map[hash]&&src().user){e.preventDefault();e.stopImmediatePropagation();goto(...map[hash])}},true);
 if(demo){
  const seed=(kind,title,body,payload={})=>({id:'demo-'+kind,kind,title,body,payload,active:true,created_at:new Date().toISOString()});
  model={...model,uid:'demo',admin:true,ready:true,balance:125,validated:1,content:[seed('news','Le club passe à la V2','Bienvenue dans ton nouveau vestiaire !'),seed('poll','Quel maillot pour la prochaine session ?','Choisis ton préféré.',{options:['Noir','Vert','Blanc']}),seed('shop','Badge Supporter','Récompense virtuelle.',{cost:25}),seed('objective','Passer au vestiaire','Objectif de présence.',{xp:10,rule:'checkin'}),seed('season','Saison de démonstration','Les résultats restent dans l’historique.',{starts:'2026-12-01',ends:'2027-06-30'}),seed('badge','Esprit d’équipe','Récompense attribuée par l’admin.')],members:[{id:'demo',display_name:'Membre démo'}]};
  id('demoMode')?.addEventListener('click',()=>{demoState.isAdmin=!demoState.isAdmin;id('demoMode').textContent=demoState.isAdmin?'Mode utilisateur':'Mode admin';paint()});
-}else{document.addEventListener('five-v2-state',()=>{const s=src();if(s.user?.id!==model.uid||s.isAdmin!==model.admin)queueRefresh();else if(route==='home')dashboard()});window.addEventListener('focus',()=>{if(route!=='admin'&&route!=='profile')queueRefresh()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&route!=='admin'&&route!=='profile')queueRefresh()});setInterval(()=>{if(src().user&&!document.hidden&&route!=='admin'&&route!=='profile')refresh()},60000)}
+}else{document.addEventListener('five-v2-state',()=>{const s=src();if(s.sessionInitializing&&s.user)return;if((s.user?.id||null)!==model.uid||s.isAdmin!==model.admin)queueRefresh();else if(route==='home'&&!model.loading)dashboard()})}
 /* Community UI: only narrow member projections; sensitive ledger and votes remain private. */
 let social={uid:null,members:[],notifications:[],ready:false,last:0,version:0};
 let selectedMember=null,noticeSeen=new Set(),avatarCache=new Map(),communityTimer=0;
@@ -209,10 +209,12 @@ async function refreshCommunity(force=false){if(demo)return;const uid=src().user
 }
 function decorateChat(){if(demo||!social.ready||!src().user)return;const hostChat=id('commentList');if(!hostChat)return;const by=new Map(src().comments.map(c=>[c.id,c]));for(const r of hostChat.querySelectorAll('[data-chat-id]')){const msg=by.get(r.dataset.chatId),m=msg&&memberBy(msg.author_id);if(!m)continue;const author=r.querySelector('.chat-author'),av=r.querySelector('.chat-avatar');if(author){author.tabIndex=0;author.setAttribute('role','button');author.title='Voir le profil de '+m.display_name;author.onclick=()=>showMember(m.user_id);author.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showMember(m.user_id)}};const old=r.querySelector('.member-level');if(!old||old.dataset.lv!==String(m.level)){const b=rankBadge(m.level);b.dataset.lv=String(m.level);if(old)old.replaceWith(b);else author.after(b)}}if(av){const path=m.avatar_path||'';if(av.dataset.memberAvatar!==path){av.dataset.memberAvatar=path;av.textContent=initials2(m.display_name);if(path){const uid=src().user.id;avatarUrl(path).then(url=>{if(url&&av.isConnected&&av.dataset.memberAvatar===path&&src().user?.id===uid){const img=el('img');img.src=url;img.alt='';av.replaceChildren(img)}})}}}}
 }
+let balanceRequest=0;
+async function refreshOwnBalance(){if(demo||!src().user)return;const uid=src().user.id,req=++balanceRequest;try{const points=await pages('club_class_points',q=>q.eq('user_id',uid).order('id'));if(req!==balanceRequest||src().user?.id!==uid)return;model.balance=points.reduce((n,r)=>n+Number(r.delta),0);const label=id('v2HomeBalance');if(label)label.textContent=money(model.balance)+' PC'}catch(e){console.warn('Solde:',e.message)}}
 function initializeCommunity(){if(demo)return;const chat=id('commentList');if(chat&&typeof MutationObserver!=='undefined')new MutationObserver(()=>decorateChat()).observe(chat,{childList:true});
  document.addEventListener('five-v2-state',()=>{clearTimeout(communityTimer);communityTimer=setTimeout(()=>refreshCommunity(),100)});
- for(const evt of ['club-challenge-points-changed','five-bet-points-changed','club-community-changed'])document.addEventListener(evt,()=>{refreshCommunity(true);if(route==='home')queueRefresh()});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCommunity(true)});setInterval(()=>{if(!document.hidden)refreshCommunity()},30000);refreshCommunity()
+ for(const evt of ['club-challenge-points-changed','five-bet-points-changed','club-community-changed'])document.addEventListener(evt,()=>{refreshCommunity(true);if(evt!=='club-community-changed')refreshOwnBalance()});
+ setInterval(()=>{if(!document.hidden)refreshCommunity()},30000);refreshCommunity()
 }
 
 

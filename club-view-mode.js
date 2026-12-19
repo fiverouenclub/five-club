@@ -24,6 +24,6 @@
    reload();
   };
  }
- window.addEventListener('storage',e=>{if(mountedKey&&e.key===mountedKey&&e.newValue!==e.oldValue)reload()});
+ // Other tabs pick the saved presentation preference on their own next manual refresh.
  window.ClubView=Object.freeze({effective,mount,preference});
 })();

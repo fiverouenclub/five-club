@@ -170,7 +170,6 @@
     }catch(e){if(token!==epoch)return;model=null;badge.textContent='';main.replaceChildren(h('p','cc-muted','Défis indisponibles.'));msg.textContent=e.message||String(e);}
   }
   fold.addEventListener('toggle',()=>{if(fold.open)refresh()});
-  document.addEventListener('five-bet-points-changed',()=>refresh());
-  db.auth.onAuthStateChange((event)=>{if(event==='TOKEN_REFRESHED'||event==='USER_UPDATED')return;epoch++;model=null;badge.textContent='';main.replaceChildren();msg.textContent='';setTimeout(refresh,0)});
+  let authUid;db.auth.onAuthStateChange((event,s)=>{if(event==='TOKEN_REFRESHED'||event==='USER_UPDATED')return;const next=s?.user?.id||null;if(authUid===next)return;authUid=next;epoch++;model=null;badge.textContent='';main.replaceChildren();msg.textContent='';setTimeout(refresh,0)});
   refresh();
 })();
