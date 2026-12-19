@@ -24,6 +24,6 @@ async function click(t){const b=find(t);assert(b,'missing button '+t);await(b.on
  assert(text(body).includes('Badge Supporter'));await click('Acheter · 25 PC');assert(text(body).includes('100 PC'));assert(find('✓ Possédé').disabled);
  await click('Objectifs');await click('Valider mon objectif');assert(find('✓ Terminé aujourd’hui').disabled);
  await click('Social');await click('Sondages');await click('Voter');assert(text(body).includes('Ton vote est enregistré.'));
- await click('Profil');assert(text(body).includes('60 XP'));await click('Club');await click('Comparateur');assert(text(body).includes('Vitesse'));
+ await click('Profil');assert(text(body).includes('60 XP'));await click('Les membres');assert(text(body).includes('Joueur exemple'));assert(text(body).includes('Niv. 10'));const other=walk(body).filter(n=>n.tagName==='BUTTON'&&n.textContent==='Voir le profil')[1];await other.events.click();assert(text(body).includes('920 XP'));assert(text(body).includes('Mur du joueur'));await click('Club');await click('Comparateur');assert(text(body).includes('Vitesse'));
  await click('Gestion');assert(text(body).includes('Modérer le chat / notice'));await mode.events.click();assert(!find('Gestion'));assert(text(body).includes('Vestiaire'));await mode.events.click();assert(find('Gestion'));console.log('PASS demo purchase debit and duplicate, daily XP, vote, comparator, admin/member switch')
 })().catch(e=>{console.error(e);process.exit(1)});

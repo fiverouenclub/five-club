@@ -78,7 +78,7 @@
     if(file.size<1||file.size>(mime.startsWith('image/')?10:50)*1024*1024)throw Error('Fichier trop volumineux : 10 Mo par photo, 50 Mo par vidéo.');
     const path=user.id+'/'+c.id+'/proof';
     throwErr(await bucket.upload(path,file,{contentType:mime,upsert:false,cacheControl:'0'}));
-    try{throwErr(await db.from('club_challenge_entries').insert({challenge_id:c.id,media_path:path,mime_type:mime}));}
+    try{throwErr(await db.from('club_challenge_entries').insert({challenge_id:c.id,media_path:path,mime_type:mime,share_with_club:true}));}
     catch(e){await bucket.remove([path]);throw e;}
     await refresh();
   }
@@ -91,14 +91,17 @@
     if(e){
       p.append(h('div','cc-state '+e.status,labels[e.status]+(e.status!=='pending'?' · '+signed(e.awarded):'')));
       if(e.reason)p.append(h('p','cc-description',e.reason));showProof(p,e);
+      if(!e.media_deleted_at&&!c.archived){p.append(h('small','cc-muted',e.share_with_club?(e.status==='approved'?'Preuve partagée avec les membres.':'Partage après validation par un admin.'):'Preuve privée.'));action(p,e.share_with_club?'Retirer le partage':'Partager après validation',async()=>{if(!e.share_with_club&&!confirm('Cette preuve sera visible par les membres après validation. Continuer ?'))return;throwErr(await db.rpc('club_set_proof_sharing',{p_entry:e.id,p_share:!e.share_with_club}));await refresh()},'secondary');}
     }else if(!closed){
       const file=h('input','cc-file');file.type='file';file.accept=types.filter(t=>c.media_kind==='either'||t.startsWith(c.media_kind+'/')).join(',');
       file.setAttribute('aria-label','Preuve pour '+c.title);p.append(file);
+      const consent=h('label','cc-share-consent'),check=h('input');check.type='checkbox';consent.append(check,h('span','','J’accepte que ma photo ou vidéo soit visible par les membres du club après validation par un administrateur.'));p.append(consent);
       const buttons=h('div','cc-actions');p.append(buttons);
-      action(buttons,'Envoyer ma participation',async()=>{if(!confirm('Une seule participation est autorisée. Envoyer ce fichier ?'))return;await submit(c,file.files[0]);});
+      action(buttons,'Envoyer ma participation',async()=>{if(!check.checked)throw Error('Confirme le partage après validation.');if(!confirm('Une seule participation par joueur. Envoyer cette preuve ?'))return;await submit(c,file.files[0]);});
       action(buttons,'Réinitialiser un envoi interrompu',async()=>{if(!confirm('Supprimer un fichier non soumis pour ce défi ?'))return;throwErr(await bucket.remove([model.uid+'/'+c.id+'/proof']));},'secondary');
-      p.append(h('small','cc-muted','Photo : 10 Mo max. Vidéo : 50 Mo max. Une seule participation.'));
+      p.append(h('small','cc-muted','Photo : 10 Mo max. Vidéo : 50 Mo max. Une participation par joueur ; tous les membres peuvent tenter le défi.'));
     }else p.append(h('p','cc-muted','Les participations sont closes.'));
+    if(!c.archived){const shared=(model.shared||[]).filter(x=>x.challenge_id===c.id);const area=h('div','cc-shared-proofs');area.append(h('h3','','Participations validées · '+shared.length));if(!shared.length)area.append(h('p','cc-muted','Les preuves validées et partagées apparaîtront ici.'));for(const x of shared){const tile=h('div','cc-shared-card');tile.append(h('strong','',x.display_name||'Membre'),h('small','cc-muted',' · '+date(x.reviewed_at)));if(window.FiveClubCommunity){const rank=window.FiveClubCommunity.rankFor(x.user_id);if(rank)tile.append(rank);action(tile,'Profil',async()=>window.FiveClubCommunity.openProfile(x.user_id),'secondary');}showProof(tile,x);area.append(tile)}p.append(area);}
     if(model.admin){
       const ctl=h('div','cc-actions');p.append(ctl);
       action(ctl,'Modifier',async()=>{if(!p.querySelector('.cc-panel'))challengeForm(p,c);},'secondary');
@@ -155,15 +158,15 @@
       const user=await session();if(token!==epoch)return;
       if(!user){model=null;badge.textContent='';render();return;}
       const admin=ClubView.effective(throwErr(await db.rpc('current_user_is_admin'))===true,user.id);
-      const [challenges,entries,points,profiles]=await Promise.all([
+      const [challenges,entries,points,profiles,sharedResult]=await Promise.all([
         all('club_challenges',q=>q.order('created_at',{ascending:false}).order('id')),
         all('club_challenge_entries',q=>(admin?q:q.eq('user_id',user.id)).order('created_at',{ascending:false}).order('id')),
         all('club_class_points',q=>(admin?q:q.eq('user_id',user.id)).order('created_at',{ascending:false}).order('id')),
-        admin?all('profiles',q=>q.order('id')):Promise.resolve([])
+        admin?all('profiles',q=>q.order('id')):Promise.resolve([]),db.rpc('club_shared_challenges',{p_user:null,p_challenge:null})
       ]);
       if(token!==epoch)return;
       const current=await session();if(token!==epoch||current?.id!==user.id)return;
-      model={uid:user.id,admin,challenges,entries,points,people:new Map(profiles.map(p=>[p.id,p.display_name||p.username||'Membre']))};render();
+      model={uid:user.id,admin,challenges,entries,points,shared:sharedResult.error||!Array.isArray(sharedResult.data)?[]:sharedResult.data,people:new Map(profiles.map(p=>[p.id,p.display_name||p.username||'Membre']))};render();
     }catch(e){if(token!==epoch)return;model=null;badge.textContent='';main.replaceChildren(h('p','cc-muted','Défis indisponibles.'));msg.textContent=e.message||String(e);}
   }
   fold.addEventListener('toggle',()=>{if(fold.open)refresh()});
