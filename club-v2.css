@@ -21,3 +21,10 @@ body.v2{background:var(--v2-base)!important;color:var(--v2-text);font-family:Int
 @media(max-width:650px){.v2 .topbar{min-height:58px;padding:9px 12px!important}.v2 .account{gap:4px}.v2 .account-button{font-size:9px;padding:7px}.v2 .admin-badge{display:none!important}.v2 .club-view-switch{max-width:101px;font-size:10px}.v2 main{margin-left:0!important;padding:15px 12px 100px!important}.v2 .v2-nav{top:auto;bottom:0;left:0;right:0;width:auto;padding:6px 4px calc(5px + env(safe-area-inset-bottom));display:flex;flex-direction:row;gap:0;overflow-x:auto;border:0;border-top:1px solid var(--v2-line);z-index:45;background:#111a16fa}.v2 .v2-nav-title,.v2 .v2-side-bottom{display:none}.v2 .v2-nav button{min-width:56px;flex:1;flex-direction:column;gap:4px;text-align:center;justify-content:center;padding:8px 3px;font-size:9px;border-radius:8px;white-space:nowrap}.v2-nav .v2-icon{font-size:18px}.v2-heading{margin:6px 0 17px}.v2-heading h1{font-size:30px}.v2 .v2-card{grid-column:1/-1;padding:15px}.v2 .v2-card.metric{grid-column:span 6;min-height:115px}.v2-grid{gap:9px}.v2 .v2-card h2{font-size:18px}.v2 .fivestar-hero,.v2 .hero{padding:18px!important}.v2 .section{padding:12px!important}.v2 .comments-area{padding:10px!important}.v2-version{display:none}.v2-hero-panel{min-height:180px}.v2 .v2-tabs{gap:5px}.v2-tabs button{font-size:11px;padding:9px}.v2 .v2-stat-bar{grid-template-columns:26px 1fr 67px 1fr 26px}}
 .v2[data-profile-theme=argent]{--v2-accent:#d0e6e5}.v2[data-profile-theme=or]{--v2-accent:#f6cb65}
 @media(max-width:650px){.v2 #clubRewardPopup{bottom:calc(78px + env(safe-area-inset-bottom))!important}}
+/* Maintain readable legacy statistic tiles and keep the sign-in entry visible. */
+.v2 .stats{color:var(--v2-text)!important}
+.v2 .stats strong{color:var(--v2-accent)!important}
+.v2 .stats span{color:var(--v2-muted)!important}
+.v2 .stats div{border-color:var(--v2-line)!important}
+.v2:not(.v2-member) .stats{display:none!important}
+.v2 .login-gate{border-color:var(--v2-line);border-radius:14px;background:var(--v2-panel)}
