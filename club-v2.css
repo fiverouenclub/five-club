@@ -130,3 +130,39 @@ body.v3{--v2-base:#0e1512;--v2-panel:#15201b;--v2-raised:#202e26;--v2-line:#3041
 }
 @media(prefers-reduced-motion:reduce){.v3 .v2-btn{transition:none}}
 .v3 .v3-pending{display:block;color:#ffdd85;font-size:12px;margin:8px 0 0;font-weight:700}
+
+/* V3.1 — full-size illustrated navigation. No nested sidebar menus. */
+.v4 .v4-univers{margin:0 0 28px}
+.v4 .v4-section-title{color:var(--v2-text);font-size:clamp(20px,2.4vw,27px);font-weight:850;letter-spacing:-.7px;margin:0 0 15px}
+.v4 .v4-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.v4 .v4-tile{position:relative;display:flex;align-items:flex-end;min-height:188px;min-width:0;width:100%;text-align:left;color:#fff;background:#18241d;border:1px solid #46594b;border-radius:17px;overflow:hidden;padding:0;cursor:pointer;isolation:isolate;box-shadow:0 6px 20px #0003;transition:border-color .18s,transform .18s,box-shadow .18s}
+.v4 .v4-tile .v4-art,.v4 .v4-tile .v4-shade{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.v4 .v4-tile .v4-art{z-index:-2;transition:transform .28s}
+.v4 .v4-tile .v4-shade{z-index:-1;background:linear-gradient(0deg,#070e0cf5 0%,#09140dd9 24%,#0a1a0e30 70%,#07140b19 100%)}
+.v4 .v4-tile-content{display:flex;flex-direction:column;gap:5px;padding:20px 42px 18px 18px;min-width:0}
+.v4 .v4-tile-title{font-size:clamp(19px,2vw,27px);line-height:1.04;font-weight:900;letter-spacing:-.6px;overflow-wrap:anywhere}
+.v4 .v4-tile-desc{font-size:12px;color:#d0dfd3;line-height:1.35;font-weight:500;overflow-wrap:anywhere}
+.v4 .v4-arrow{position:absolute;right:13px;bottom:15px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:1px solid #b1ed79a0;background:#172b1be3;color:#b8fa80;font-size:20px;line-height:1}
+.v4 .v4-tile:hover{transform:translateY(-2px);border-color:#a8ff35;box-shadow:0 9px 26px #a8ff351a}
+.v4 .v4-tile:hover .v4-art{transform:scale(1.045)}
+.v4 .v4-tile:focus-visible{outline:3px solid #baff6d;outline-offset:3px}
+.v4 .v4-hub{margin:0 0 28px}
+.v4 .v4-hub .v4-tile{min-height:225px}
+.v4 .v2-nav>button{margin:2px 0;min-height:49px}
+.v4 .v2-tabs:has(>button:only-child){margin-bottom:20px}
+.v4 .v2-tabs:has(>button:only-child)>button{font-size:13px;padding:12px 17px;border-radius:12px}
+.v4 .v2-admin-links{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:15px}
+.v4 .v2-admin-link{min-height:122px;background-color:#17251b;background-image:linear-gradient(90deg,#0b1510f0,#0d1810a0),var(--v4-art,url('./five-univers-club.webp'));background-position:center;background-size:cover;border-color:#51664e;font-size:15px}
+.v4 .v2-admin-link:hover{border-color:#a8ff35}
+.v4 .v2-admin-link[data-art=collection]{--v4-art:url('./five-univers-collection.webp')}
+.v4 .v2-admin-link[data-art=challenge]{--v4-art:url('./five-univers-challenge.webp')}
+.v4 .v2-admin-link[data-art=play]{--v4-art:url('./five-univers-play.webp')}
+.v4 .v2-admin-link[data-art=shop]{--v4-art:url('./five-univers-shop.webp')}
+.v4 .v2-admin-link[data-art=community]{--v4-art:url('./five-univers-community.webp')}
+@media(max-width:1100px){.v4 .v4-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.v4 .v4-tiles{gap:10px}.v4 .v4-tile,.v4 .v4-hub .v4-tile{min-height:148px;border-radius:13px}.v4 .v4-tile-content{padding:10px 12px 14px;gap:3px}.v4 .v4-tile-title{font-size:clamp(15px,4.2vw,20px);letter-spacing:-.3px}.v4 .v4-tile-desc{font-size:11px}.v4 .v4-arrow{top:9px;right:9px;bottom:auto;width:25px;height:25px;font-size:14px}.v4 .v4-section-title{margin-bottom:12px}.v4 .v4-univers{margin-bottom:22px}.v4 .v2-admin-links{grid-template-columns:repeat(2,minmax(0,1fr))}.v4 .v2-admin-link{min-height:110px;font-size:13px}}
+@media(max-width:350px){.v4 .v4-tiles,.v4 .v2-admin-links{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.v4 .v4-tile,.v4 .v4-tile .v4-art{transition:none!important}.v4 .v4-tile:hover,.v4 .v4-tile:hover .v4-art{transform:none}}
+.v4 .v4-chat-action{margin-left:auto;background:#bbf575;color:#0d1b0e;font-size:13px;font-weight:850;border-color:#bbf575;white-space:nowrap}
+.v4 .v4-chat-action:hover{background:#d3ff9e;color:#0d1b0e}
+@media(max-width:760px){.v4 .v2-heading{flex-wrap:wrap}.v4 .v4-chat-action{margin-left:0;padding:10px 12px}.v4 .v2-version{display:none}}
