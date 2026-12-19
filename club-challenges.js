@@ -7,6 +7,7 @@
   const types=['video/mp4','video/webm','video/quicktime','image/jpeg','image/png','image/webp'];
   const labels={pending:'En attente',approved:'Validé',rejected:'Refusé'};
   let epoch=0, model=null, busy=false;
+  const expandedShared=new Set();
   const h=(tag,cls,txt)=>{const e=document.createElement(tag); if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
   const add=(parent,...children)=>{parent.append(...children);return parent};
   const msg=h('p','cc-status'); msg.setAttribute('role','status');
@@ -101,7 +102,29 @@
       action(buttons,'Réinitialiser un envoi interrompu',async()=>{if(!confirm('Supprimer un fichier non soumis pour ce défi ?'))return;throwErr(await bucket.remove([model.uid+'/'+c.id+'/proof']));},'secondary');
       p.append(h('small','cc-muted','Photo : 10 Mo max. Vidéo : 50 Mo max. Une participation par joueur ; tous les membres peuvent tenter le défi.'));
     }else p.append(h('p','cc-muted','Les participations sont closes.'));
-    if(!c.archived){const shared=(model.shared||[]).filter(x=>x.challenge_id===c.id);const area=h('div','cc-shared-proofs');area.append(h('h3','','Participations validées · '+shared.length));if(!shared.length)area.append(h('p','cc-muted','Les preuves validées et partagées apparaîtront ici.'));for(const x of shared){const tile=h('div','cc-shared-card');const name=h('strong','',x.display_name||'Membre');window.FiveClubShop?.name(name,x.user_id);tile.append(name,h('small','cc-muted',' · '+date(x.reviewed_at)));if(window.FiveClubCommunity){const rank=window.FiveClubCommunity.rankFor(x.user_id);if(rank)tile.append(rank);action(tile,'Profil',async()=>window.FiveClubCommunity.openProfile(x.user_id),'secondary');}showProof(tile,x);area.append(tile)}p.append(area);}
+    if(!c.archived){
+      const shared=(model.shared||[]).filter(x=>x.challenge_id===c.id);
+      const area=h('details','cc-shared-proofs cc-shared-fold');
+      const key=model.uid+':'+c.id;
+      area.open=expandedShared.has(key);
+      const summary=h('summary','cc-shared-summary');
+      summary.append(h('span','cc-shared-title','Participations validées · '+shared.length));
+      const body=h('div','cc-shared-body');
+      area.append(summary,body);
+      area.addEventListener('toggle',()=>{
+        if(!area.isConnected)return;
+        if(area.open)expandedShared.add(key);
+        else{expandedShared.delete(key);area.querySelectorAll('video').forEach(video=>video.pause());}
+      });
+      if(!shared.length)body.append(h('p','cc-muted','Les preuves validées et partagées apparaîtront ici.'));
+      for(const x of shared){
+        const tile=h('div','cc-shared-card');const name=h('strong','',x.display_name||'Membre');window.FiveClubShop?.name(name,x.user_id);
+        tile.append(name,h('small','cc-muted',' · '+date(x.reviewed_at)));
+        if(window.FiveClubCommunity){const rank=window.FiveClubCommunity.rankFor(x.user_id);if(rank)tile.append(rank);action(tile,'Profil',async()=>window.FiveClubCommunity.openProfile(x.user_id),'secondary');}
+        showProof(tile,x);body.append(tile);
+      }
+      p.append(area);
+    }
     if(model.admin){
       const ctl=h('div','cc-actions');p.append(ctl);
       action(ctl,'Modifier',async()=>{if(!p.querySelector('.cc-panel'))challengeForm(p,c);},'secondary');
@@ -170,6 +193,6 @@
     }catch(e){if(token!==epoch)return;model=null;badge.textContent='';main.replaceChildren(h('p','cc-muted','Défis indisponibles.'));msg.textContent=e.message||String(e);}
   }
   fold.addEventListener('toggle',()=>{if(fold.open)refresh()});
-  let authUid;db.auth.onAuthStateChange((event,s)=>{if(event==='TOKEN_REFRESHED'||event==='USER_UPDATED')return;const next=s?.user?.id||null;if(authUid===next)return;authUid=next;epoch++;model=null;badge.textContent='';main.replaceChildren();msg.textContent='';setTimeout(refresh,0)});
+  let authUid;db.auth.onAuthStateChange((event,s)=>{if(event==='TOKEN_REFRESHED'||event==='USER_UPDATED')return;const next=s?.user?.id||null;if(authUid===next)return;authUid=next;expandedShared.clear();epoch++;model=null;badge.textContent='';main.replaceChildren();msg.textContent='';setTimeout(refresh,0)});
   refresh();
 })();

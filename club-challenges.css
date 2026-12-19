@@ -11,3 +11,18 @@
 .cc-proof{margin:8px 0}.cc-media{display:block;width:min(100%,520px);max-height:400px;object-fit:contain;background:#101210;border:1px solid #555}
 .cc-history-row{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #3c403a;overflow-wrap:anywhere}.cc-history-row small{display:block}.cc-member{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;border-bottom:1px solid #3c403a;padding:12px 0}.cc-member .cc-field,.cc-member button{grid-column:1/-1}
 @media(max-width:600px){#clubChallenges .cc-panel,#clubChallenges .cc-challenge{padding:11px}.cc-actions{display:grid;grid-template-columns:1fr;gap:0}.cc-actions button{width:100%}.cc-history-row{align-items:flex-start}.cc-balance{padding:14px}}
+
+/* Validated submissions: compact native accordion, independently expandable for each challenge. */
+#clubChallenges .cc-shared-fold{border:1px solid #435944;border-radius:8px;margin:14px 0 0;padding:0;background:#17231b;overflow:hidden}
+#clubChallenges .cc-shared-fold>.cc-shared-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;min-height:44px;list-style:none;cursor:pointer;color:#e9f2e6;font-weight:800;font-size:14px;line-height:1.35;user-select:none;box-sizing:border-box}
+#clubChallenges .cc-shared-fold>.cc-shared-summary::-webkit-details-marker{display:none}
+#clubChallenges .cc-shared-fold>.cc-shared-summary::marker{content:""}
+#clubChallenges .cc-shared-fold>.cc-shared-summary::after{content:"";width:9px;height:9px;flex-shrink:0;border-bottom:2px solid #d9ff32;border-right:2px solid #d9ff32;transform:rotate(45deg);margin-right:3px;transition:transform .15s ease}
+#clubChallenges .cc-shared-fold[open]>.cc-shared-summary{border-bottom:1px solid #435944}
+#clubChallenges .cc-shared-fold[open]>.cc-shared-summary::after{transform:rotate(225deg)}
+#clubChallenges .cc-shared-fold>.cc-shared-summary:hover{background:#203326}
+#clubChallenges .cc-shared-fold>.cc-shared-summary:focus-visible{outline:2px solid #d9ff32;outline-offset:-3px}
+#clubChallenges .cc-shared-body{padding:5px 12px 12px}
+#clubChallenges .cc-shared-body .cc-shared-card:last-child{margin-bottom:0}
+@media(max-width:600px){#clubChallenges .cc-shared-fold>.cc-shared-summary{padding:12px;font-size:13px}#clubChallenges .cc-shared-body{padding:4px 8px 8px}}
+@media(prefers-reduced-motion:reduce){#clubChallenges .cc-shared-fold>.cc-shared-summary::after{transition:none}}
