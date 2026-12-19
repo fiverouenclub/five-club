@@ -7,7 +7,7 @@ const demoState={user:{id:'demo'},profile:{display_name:'Membre démo'},isAdmin:
 const kinds={news:'Actualités',notification:'Notifications',gallery:'Galerie',poll:'Sondages',shop:'Boutique PC',objective:'Objectifs quotidiens',badge:'Badges',season:'Saisons',hall:'Hall of Fame'};
 const menus={home:['⌂','Accueil'],club:['⚽','Club'],social:['☏','Social'],play:['✦','Défis & PC'],profile:['◎','Profil'],admin:['⚙','Gestion']};
 const groups={club:[['awards','TOP 6 & votes'],['matchs','Matchs'],['resultats','Résultats'],['equipe','Équipes'],['collections','Cartes du club'],['classement','Classement'],['compare','Comparateur'],['season','Saisons'],['hall','Hall of Fame']],social:[['chat','Chat'],['news','Actualités'],['gallery','Galerie'],['poll','Sondages'],['notification','Notifications']],play:[['defis','Défis'],['five-bet','FIVE BET'],['wheel','Roue de la chance'],['shop','Boutique PC'],['objective','Objectifs']],profile:[['me','Mon profil'],['directory','Les membres'],['album','Mon album'],['badge','Badges'],['install','Installer l’appli']]};
-const titles={home:'Vestiaire',admin:'Centre de gestion','card-studio':'FIVE CARD STUDIO',collections:'Collections du club',album:'Mon album',chat:'Chat du club',me:'Mon profil',directory:'Les membres',member:'Profil joueur',compare:'Comparateur de joueurs',install:'Installer Five Rouen Club',awards:'Player Awards'};
+const titles={home:'Vestiaire',admin:'Centre de gestion','card-studio':'FIVE CARD STUDIO','player-links':'Rattacher les cartes',collections:'Collections du club',album:'Mon album',chat:'Chat du club',me:'Mon profil',directory:'Les membres',member:'Profil joueur',compare:'Comparateur de joueurs',install:'Installer Five Rouen Club',awards:'Player Awards'};
 const el=(tag,cls,txt)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(txt!==undefined)a.textContent=txt;return a};
 const q=(s)=>document.querySelector(s), id=(s)=>document.getElementById(s);
 const card=(title,style='')=>{const c=el('article','v2-card '+style);if(title)c.append(el('h2','',title));return c};
@@ -54,7 +54,7 @@ function paint(){
  const foldlist=q('.club-fold-list');if(foldlist)foldlist.hidden=!member||!legacy[tab]||tab==='chat';
  dash.hidden=!member||route!=='home';host.hidden=!member||route==='home'||(!demo&&!!legacy[tab]);
  if(!member){dash.replaceChildren();host.replaceChildren();scheduleGlow();return}
- if(route==='home')dashboard();else if(!host.hidden){host.replaceChildren();if(demo&&legacy[tab]){const g=grid(),c=card('Module existant','full');c.append(el('p','','Cet écran sera connecté aux fonctionnalités déjà en production dans la version du dépôt. La démonstration ne modifie aucune donnée.'),link('Retour au vestiaire','home'));g.append(c);host.append(g)}else if(route==='admin'&&tab==='card-studio')cardStudio();else if(route==='admin')admin();else if(tab==='collections')cardAlbum(host);else if(tab==='album')cardAlbum(host,src().user.id);else if(tab==='me')profile();else if(tab==='directory')directory();else if(tab==='member')publicMember();else if(tab==='compare')compare();else if(tab==='install')install();else if(tab==='awards')awards();else if(tab==='wheel')wheelView();else contentView(tab)}
+ if(route==='home')dashboard();else if(!host.hidden){host.replaceChildren();if(demo&&legacy[tab]){const g=grid(),c=card('Module existant','full');c.append(el('p','','Cet écran sera connecté aux fonctionnalités déjà en production dans la version du dépôt. La démonstration ne modifie aucune donnée.'),link('Retour au vestiaire','home'));g.append(c);host.append(g)}else if(route==='admin'&&tab==='card-studio')cardStudio();else if(route==='admin'&&tab==='player-links')adminPlayerLinks();else if(route==='admin')admin();else if(tab==='collections')cardAlbum(host);else if(tab==='album')cardAlbum(host,src().user.id);else if(tab==='me')profile();else if(tab==='directory')directory();else if(tab==='member')publicMember();else if(tab==='compare')compare();else if(tab==='install')install();else if(tab==='awards')awards();else if(tab==='wheel')wheelView();else contentView(tab)}
  scheduleGlow();
 }
 function dashboard(){
@@ -157,7 +157,7 @@ function submit(txt,fn){const b=el('button','v2-btn primary',txt);b.type='submit
 function admin(){
  if(!src().isAdmin)return;
  const g=grid(),quick=card('Gestion du club','full'),links=el('div','v2-admin-links');
- for(const [ico,l,a,b] of [['⌂','Une & Top 6','home','home'],['☏','Modérer le chat / notice','social','chat'],['⚽','Équipes & joueurs','club','equipe'],['▣','FIVE CARD STUDIO','admin','card-studio'],['▦','Matchs & résultats','club','matchs'],['★','Votes et Awards','club','awards'],['✦','Défis & points','play','defis'],['↗','Paris et tickets','play','five-bet']]){const x=el('button','v2-admin-link');x.append(el('span','',ico),document.createTextNode(l));x.onclick=()=>goto(a,b);links.append(x)}quick.append(links);g.append(quick);
+ for(const [ico,l,a,b] of [['⌂','Une & Top 6','home','home'],['☏','Modérer le chat / notice','social','chat'],['⚽','Équipes & joueurs','club','equipe'],['▣','FIVE CARD STUDIO','admin','card-studio'],['🔗','Rattacher les cartes','admin','player-links'],['▦','Matchs & résultats','club','matchs'],['★','Votes et Awards','club','awards'],['✦','Défis & points','play','defis'],['↗','Paris et tickets','play','five-bet']]){const x=el('button','v2-admin-link');x.append(el('span','',ico),document.createTextNode(l));x.onclick=()=>goto(a,b);links.append(x)}quick.append(links);g.append(quick);
  if(!model.ready){g.append(statusCard('Gestion des nouveaux modules'));host.append(g);return}
  const selector=card('Publications et récompenses','full'),select=el('div','v2-tabs');for(const [k,l] of Object.entries(kinds)){const b=button(l,()=>{adminKind=k;editId=null;paint()});b.setAttribute('aria-current',adminKind===k?'page':'false');select.append(b)}selector.append(select);g.append(selector);
  const editor=card(editId?'Modifier '+kinds[adminKind]:'Créer · '+kinds[adminKind],'half'),form=el('form','v2-form'),old=model.content.find(c=>c.id===editId),payload=old?.payload||{};
@@ -201,7 +201,7 @@ async function refresh(force=false){
   const [content,activity,prefs,polls,members,adminActivity]=await Promise.all([pages('club_v2_content',q=>q.order('created_at',{ascending:false}).order('id')),pages('club_v2_activity',q=>q.eq('user_id',u).order('id')),db.from('club_v2_profiles').select('bio,theme,avatar_path').eq('user_id',u).maybeSingle(),db.rpc('club_v2_poll_totals'),admin?pages('profiles',q=>q.order('id')):Promise.resolve([]),admin?pages('club_v2_activity',q=>q.order('created_at',{ascending:false}).order('id')):Promise.resolve([])]);
   if(token!==gen)return;model.content=content;model.activity=activity;model.profile=err(prefs);model.polls={};for(const r of err(polls)||[]){(model.polls[r.content_id]||={})[r.choice]=Number(r.total)}model.members=members;model.adminActivity=adminActivity;model.ready=true;await loadShopCosmetics();if(token!==gen)return;model.error=''
  }catch(e){if(token!==gen)return;model.ready=false;model.error='Nouveaux modules non activés ou indisponibles. Les fonctions existantes restent accessibles.';console.warn('V2:',e.message)}
- finally{if(token===gen){model.loading=false;const independent=['card-studio','collections','album'].includes(tab);if(!independent&&!['chat'].includes(tab))paint();else if(tab==='chat')document.body.dataset.profileTheme=model.profile?.theme||'vert'}}
+ finally{if(token===gen){model.loading=false;const independent=['card-studio','player-links','collections','album'].includes(tab);if(!independent&&!['chat'].includes(tab))paint();else if(tab==='chat')document.body.dataset.profileTheme=model.profile?.theme||'vert'}}
 }
 function queueRefresh(){clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>refresh(),70)}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const hash=a.getAttribute('href').slice(1);const map={accueil:['home'],clubChat:['social','chat'],matchs:['club','matchs'],resultats:['club','resultats'],equipe:['club','equipe'],cartes:['club','collections'],classement:['club','classement'],defis:['play','defis'],'five-bet':['play','five-bet']};if(map[hash]&&src().user){e.preventDefault();e.stopImmediatePropagation();goto(...map[hash])}},true);
@@ -262,8 +262,90 @@ function initializeCommunity(){if(demo)return;if(typeof MutationObserver!=='unde
 }
 
 
+
+/* Admin-only association of player records to member accounts. */
+function adminPlayerLinks(){
+ if(!src().isAdmin)return;
+ const uid=src().user?.id;
+ const root=el('section','v2-grid'),top=card('Rattacher les cartes aux comptes','full');
+ top.append(link('← Gestion du club','admin'),link('FIVE CARD STUDIO','admin','card-studio'),
+  el('p','','Associe un joueur à un compte membre. Toutes les éditions publiées de ce joueur apparaîtront automatiquement dans son album. Les anciennes cartes sont conservées.'));
+ root.append(top);host.append(root);
+ const filters=el('div','v2-form'),search=field(filters,'Rechercher un joueur','search','',false),filter=field(filters,'Afficher','select','all',true,[['all','Tous les joueurs'],['unlinked','Non rattachés'],['linked','Rattachés']]);
+ const summary=el('p','','Chargement…'),status=el('p','');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+ top.append(filters,summary,status,button('Actualiser',()=>load()));
+ const result=grid();result.className='v2-grid full';root.append(result);
+ let players=[],accounts=[],cards=[],loadId=0,busy=false;
+ const valid=()=>root.isConnected&&src().isAdmin&&src().user?.id===uid;
+ const ensure=()=>{if(!valid())throw Error('Mode Administrateur requis.')};
+ const name=p=>p?.display_name||p?.username||'Membre';
+ const count=p=>cards.filter(c=>c.player_id===p.id&&c.status==='published'&&c.published_at&&Date.parse(c.published_at)<=Date.now()).length;
+ async function read(table,columns){
+  const out=[];for(let i=0;;i+=250){const rows=err(await db.from(table).select(columns).order('id').range(i,i+249));out.push(...rows);if(rows.length<250)return out}
+ }
+ function label(a){
+  const display=name(a),user=a.username&&a.username!==display?' · @'+a.username:'';
+  const dup=accounts.filter(x=>name(x)===display&&x.username===a.username).length>1?' · '+a.id.slice(-6):'';
+  return display+user+dup;
+ }
+ function linkedElsewhere(account,player){return players.find(p=>p.id!==player.id&&p.account_id===account)}
+ function draw(){
+  if(!valid())return;result.replaceChildren();
+  summary.textContent=players.length+' joueurs · '+players.filter(p=>p.account_id).length+' rattachés · '+players.filter(p=>!p.account_id).length+' à rattacher';
+  const query=search.value.trim().toLocaleLowerCase('fr');
+  const list=players.filter(p=>(filter.value==='all'||(filter.value==='linked'?!!p.account_id:!p.account_id))&&(!query||name(p).toLocaleLowerCase('fr').includes(query)||name(accounts.find(a=>a.id===p.account_id)).toLocaleLowerCase('fr').includes(query))).sort((a,b)=>Number(!!a.account_id)-Number(!!b.account_id)||name(a).localeCompare(name(b),'fr'));
+  if(!list.length){const empty=card('Aucun joueur correspondant','full');result.append(empty);return}
+  for(const p of list){
+   const c=card(name(p),'half'),form=el('div','v2-form'),opts=[['','Sélectionner un compte']];
+   const current=accounts.find(a=>a.id===p.account_id);
+   c.append(el('span','v2-chip',p.account_id?'✓ Rattaché à '+(current?label(current):'un compte'):'À rattacher'),el('p','',count(p)+' édition(s) publiée(s)'));
+   for(const a of accounts){const other=linkedElsewhere(a.id,p);opts.push([a.id,label(a)+(other?' — déjà rattaché à '+name(other):'')])}
+   const select=field(form,'Compte utilisateur','select',p.account_id||'',true,opts);
+   for(const o of select.options){if(o.value&&o.value!==p.account_id&&linkedElsewhere(o.value,p))o.disabled=true}
+   const save=button('Enregistrer le rattachement',async()=>{
+    ensure();if(busy)return;
+    const target=select.value,account=accounts.find(a=>a.id===target);
+    if(!account||target===p.account_id)return;
+    if(linkedElsewhere(target,p))throw Error('Ce compte est déjà rattaché à un autre joueur.');
+    if(!confirm((p.account_id?'Modifier le rattachement de ':'Rattacher ')+name(p)+' au compte '+label(account)+' ? Toutes ses éditions publiées seront associées à ce compte.'))return;
+    if(demo){p.account_id=target;draw();status.textContent='Rattachement de démonstration enregistré.';return}
+    busy=true;status.textContent='Enregistrement…';
+    try{
+     // Recheck target against latest data; conditional update prevents overwriting a changed association.
+     ensure();
+     const occupied=err(await db.from('players').select('id').eq('account_id',target).neq('id',p.id).limit(1));
+     if(occupied.length)throw Error('Ce compte vient d’être rattaché à un autre joueur.');
+     ensure();
+     let update=db.from('players').update({account_id:target}).eq('id',p.id);
+     update=p.account_id?update.eq('account_id',p.account_id):update.is('account_id',null);
+     const updated=err(await update.select('id,account_id').maybeSingle());
+     if(!updated||updated.account_id!==target)throw Error('Rattachement modifié ailleurs. Actualise la liste.');
+     if(!valid())return;
+     p.account_id=target;
+     status.textContent=name(p)+' est désormais rattaché à '+label(account)+'.';
+     draw();
+     // Refresh shared player state so albums and profiles use the new links without a full reload.
+     await loadClubData();if(valid()){refreshCommunity(true);await load(false)}
+    }catch(e){if(valid())status.textContent=e.message||'Rattachement impossible.';throw e}
+    finally{busy=false}
+   },'primary');
+   const change=()=>{save.disabled=!select.value||select.value===p.account_id||!!linkedElsewhere(select.value,p)};
+   select.onchange=change;change();form.append(save);c.append(form);result.append(c);
+  }
+ }
+ async function load(clear=true){
+  if(!valid())return;const token=++loadId;if(clear){summary.textContent='Chargement…';status.textContent=''}
+  try{
+   if(demo){players=src().players.map(p=>({...p}));accounts=model.members.map(p=>({...p}));cards=[];draw();return}
+   const [ps,as,cs]=await Promise.all([read('players','id,display_name,account_id'),read('profiles','id,display_name,username'),read('club_card_editions','player_id,status,published_at,id')]);
+   if(!valid()||token!==loadId)return;players=ps;accounts=as.sort((a,b)=>name(a).localeCompare(name(b),'fr'));cards=cs;draw();
+  }catch(e){if(valid()&&token===loadId){summary.textContent='Impossible de charger les rattachements.';status.textContent=e.message}}
+ }
+ search.oninput=draw;filter.onchange=draw;load();
+}
+
 function cardApi(){return {state:src,db:demo?null:db,goto,demo,photoUrl:p=>demo?'':photoUrl(p),reloadPlayers:()=>demo?Promise.resolve():loadClubData()}}
-function cardStudio(){if(!src().isAdmin)return;if(window.FiveCardStudio){host.append(link('← Gestion du club','admin'));window.FiveCardStudio.mountStudio(cardApi(),host)}else host.append(statusCard('Studio de cartes'))}
+function cardStudio(){if(!src().isAdmin)return;if(window.FiveCardStudio){host.append(link('← Gestion du club','admin'),link('Rattacher les cartes','admin','player-links'));window.FiveCardStudio.mountStudio(cardApi(),host)}else host.append(statusCard('Studio de cartes'))}
 function cardAlbum(parent,userId=null){if(window.FiveCardStudio)window.FiveCardStudio.mountAlbum(cardApi(),parent,userId);else parent.append(statusCard('Album de cartes'))}
 function addCardAlbum(parent,userId){if(!window.FiveCardStudio)return;const d=el('details','fcs-album-details'),summary=el('summary','','🃏 Album de cartes');d.append(summary);parent.append(d);d.addEventListener('toggle',()=>{if(d.open&&!d.dataset.loaded){d.dataset.loaded='true';cardAlbum(d,userId)}})}
 
