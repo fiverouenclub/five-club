@@ -1,0 +1,50 @@
+do $test$
+declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); ad uuid:=gen_random_uuid(); p uuid; c uuid; f uuid; d uuid; asset text; n bigint; denied bool; result int;
+begin
+ insert into auth.users(id,aud,role,email,raw_user_meta_data) values(a,'authenticated','authenticated','card-test-'||a||'@example.invalid','{"display_name":"Recette A"}'),(b,'authenticated','authenticated','card-test-'||b||'@example.invalid','{"display_name":"Recette B"}'),(ad,'authenticated','authenticated','card-test-'||ad||'@example.invalid','{"display_name":"Recette Admin"}');
+ insert into private.admin_users(user_id) values(ad);
+ insert into public.players(display_name,position,account_id) values('Recette Studio','ATT',a) returning id into p;
+ asset:=ad||'/'||gen_random_uuid();
+ insert into storage.objects(bucket_id,name,metadata) values('club-card-studio',asset,'{"size":200,"mimetype":"image/png"}');
+ execute 'set local role authenticated';perform set_config('request.jwt.claim.sub',ad::text,true);
+ if public.club_card_gen('BU',array[85,88,75,82,40,78],null,0)<>82 then raise exception 'FAIL GEN BU';end if;
+ if public.club_card_gen('DC',array[85,88,75,82,40,78],null,0)<>64 then raise exception 'FAIL GEN DC';end if;
+ if public.club_card_ratings(array[99,99,99,99,99,99],null,10)<>array[99,99,99,99,99,99] then raise exception 'FAIL bonus cap';end if;
+ if public.club_card_ratings(array[1,1,1,1,1,1],array[100-1,90,80,40,50,60,10,20,30,40,50,60,70,80,90,1,2,3],0)<>array[91,49,19,49,79,2] then raise exception 'FAIL detail weighting';end if;
+ insert into public.club_card_editions(player_id,player_name,collection,preset,position,base_stats,primary_color,secondary_color,photo_path)
+ values(p,'ignored','Recette Mois','month','BU',array[85,88,75,82,40,78],'#ffd700','#101010',asset) returning id into c;
+ update public.club_card_editions set collection='Recette Evolution' where id=c;
+ insert into public.club_card_templates(name,primary_color,secondary_color,effect,shape) values('Recette template','#ff0000','#101010','prism','angular');
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ if exists(select 1 from public.club_card_editions where id=c) or exists(select 1 from storage.objects where bucket_id='club-card-studio' and name=asset) then raise exception 'FAIL draft disclosed';end if;
+ if exists(select 1 from public.club_card_templates where name='Recette template') then raise exception 'FAIL template visible';end if;
+ denied:=false;begin insert into public.club_card_editions(player_id,player_name,collection,preset,position,base_stats,primary_color,secondary_color) values(p,'x','x','top','BU',array[99,99,99,99,99,99],'#000000','#ffffff');exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'FAIL member create';end if;
+ perform set_config('request.jwt.claim.sub',ad::text,true);
+ update public.club_card_editions set status='published',published_at=now() where id=c;
+ if not exists(select 1 from public.club_card_editions where id=c and overall=82 and player_name='Recette Studio') then raise exception 'FAIL computed snapshot';end if;
+ denied:=false;begin update public.club_card_editions set base_stats=array[1,1,1,1,1,1] where id=c;exception when raise_exception then denied:=true;end;if not denied then raise exception 'FAIL issued edit';end if;
+ insert into public.club_card_editions(player_id,player_name,collection,preset,position,base_stats,primary_color,secondary_color,status,published_at,supersedes)
+ values(p,'x','Recette future','top','DC',array[85,88,75,82,40,78],'#000000','#ffffff','published',now()+interval '1 day',c) returning id into f;
+ if exists(select 1 from public.club_card_collection() where id=f) or not exists(select 1 from public.club_card_collection() where id=c) then raise exception 'FAIL server-time member projection in admin mode';end if;
+ perform public.club_card_apply_standard(c);
+ if (select overall from public.players where id=p)<>82 then raise exception 'FAIL apply standard';end if;
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ if not exists(select 1 from public.club_card_editions where id=c) or not exists(select 1 from storage.objects where bucket_id='club-card-studio' and name=asset) then raise exception 'FAIL published read';end if;
+ if exists(select 1 from public.club_card_editions where id=f) or exists(select 1 from public.club_member_notifications where user_id=a) then raise exception 'FAIL future/notification privacy';end if;
+ update public.club_card_editions set status='archived' where id=c;get diagnostics n=row_count;if n<>0 then raise exception 'FAIL member update';end if;
+ denied:=false;begin insert into public.club_card_favorites(card_id) values(c);exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'FAIL other favorite';end if;
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ insert into public.club_card_favorites(card_id) values(c);
+ perform public.club_card_sync_notifications();perform public.club_card_sync_notifications();
+ if (select count(*) from public.club_member_notifications where user_id=a and kind='card')<>1 then raise exception 'FAIL duplicate/early notification';end if;
+ perform set_config('request.jwt.claim.sub',ad::text,true);
+ update public.club_card_editions set published_at=now() where id=f;
+ update public.club_card_editions set status='archived' where id=c;
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ if exists(select 1 from public.club_card_editions where id=c) or exists(select 1 from storage.objects where bucket_id='club-card-studio' and name=asset) then raise exception 'FAIL archive media';end if;
+ if (select count(*) from public.club_member_notifications where user_id=a and kind='card')<>2 then raise exception 'FAIL scheduled release';end if;
+ execute 'reset role';execute 'set local role anon';perform set_config('request.jwt.claim.sub','',true);
+ denied:=false;begin perform * from public.club_card_editions;exception when insufficient_privilege then denied:=true;end;if not denied then raise exception 'FAIL anon read';end if;
+ execute 'reset role';
+end $test$;
+select 'PASS: GEN and detailed weights, cap, owner notification, immutable editions, draft and scheduled protection, storage, favorites, admin only, anonymous denied' as verification;

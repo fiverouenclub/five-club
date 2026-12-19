@@ -1,0 +1,9 @@
+# FIVE CARD STUDIO
+- Gestion → FIVE CARD STUDIO. Les données existantes (joueurs, cartes importées, points, défis et profils) ne sont pas modifiées par la migration.
+- Créer une édition à partir des 6 notes existantes ou saisir 18 sous-notes; choisir poste, collection, couleurs, forme, effet, portrait, fond, zoom/cadrage. Le détourage local fonctionne uniquement avec un fond de couleur uniforme; importer un PNG transparent pour les portraits complexes. PNG 1080×1440, sans animation (l'effet lumineux est animé sur le site).
+- GEN calculé côté serveur et aperçu identique côté client : chaque sous-note a un poids 40/35/25%; chaque statistique a un coefficient propre au poste, puis bonus optionnel 0–10 plafonné à 99. Formule maison, indépendante d'EA/FC. Voir `club_card_gen` et `WEIGHTS`.
+- Une édition publiée ne peut pas être écrasée : créer une nouvelle version, dupliquer, archiver/republier. Le bouton « Appliquer les notes au joueur » modifie uniquement les notes de référence après confirmation, pas l'image historique importée.
+- Programmation avec date locale convertie en UTC; la base expose la carte à l'heure prévue. Si la carte est programmée, la notification privée est matérialisée au prochain chargement/poll de la personne concernée. La notification immédiate est transactionnelle et unique.
+- Albums et favorites : Club → Cartes du club, Profil → Mon album ou ouvrir l'album sur le profil d'un membre. Les cartes originales restent sous Cartes importées.
+- Les images du studio sont dans un bucket privé; accès par URL signée 5 minutes. Les membres voient uniquement les éditions publiées. Les brouillons et les modèles personnels sont réservés aux administrateurs.
+- Tests: `node card-studio-test.cjs`, `node card-studio-ui-test.cjs`, `node v2-test.cjs`. Exécuter `club-card-test.sql` dans une transaction de recette avec rollback.
