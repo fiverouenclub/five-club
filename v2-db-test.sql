@@ -1,0 +1,71 @@
+-- Execute inside transaction, always ROLLBACK. Fixtures never survive the test.
+do $test$
+declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); ad uuid:=gen_random_uuid();
+ poll uuid; shop uuid; pricey uuid; obj uuid; badge uuid; season uuid; xp_req uuid:=gen_random_uuid(); denied boolean; t bigint; act_id uuid;
+begin
+ insert into auth.users(id,aud,role,email,raw_user_meta_data)
+ values(a,'authenticated','authenticated','v2-test-'||a||'@example.invalid','{"display_name":"Recette V2 A"}'),
+ (b,'authenticated','authenticated','v2-test-'||b||'@example.invalid','{"display_name":"Recette V2 B"}'),
+ (ad,'authenticated','authenticated','v2-test-'||ad||'@example.invalid','{"display_name":"Recette V2 Admin"}');
+ insert into private.admin_users(user_id) values(ad);
+ insert into public.club_class_points(user_id,delta,reason,actor_id) values(a,30,'Recette temporaire',ad),(b,5,'Recette temporaire',ad);
+ execute 'set local role authenticated'; perform set_config('request.jwt.claim.sub',ad::text,true);
+ if not private.is_admin() then raise exception 'FAIL admin role';end if;
+ insert into public.club_v2_content(kind,title,payload) values('poll','Test poll','{"options":["A","B"]}') returning id into poll;
+ insert into public.club_v2_content(kind,title,payload) values('shop','Test shop','{"cost":20}') returning id into shop;
+ insert into public.club_v2_content(kind,title,payload) values('shop','Test pricey','{"cost":25}') returning id into pricey;
+ insert into public.club_v2_content(kind,title,payload) values('objective','Test checkin','{"xp":10,"rule":"checkin"}') returning id into obj;
+ insert into public.club_v2_content(kind,title,payload) values('badge','Test badge','{}') returning id into badge;
+ insert into public.club_v2_content(kind,title,payload) values('season','Test season','{"starts":"2000-01-01","ends":"2099-12-31"}') returning id into season;
+ update public.club_v2_content set title='Test shop updated' where id=shop;
+ perform public.club_v2_grant(a,badge,0,'Recette badge',gen_random_uuid());
+ perform public.club_v2_grant(a,null,25,'Recette XP',xp_req);
+ denied:=false;begin perform public.club_v2_grant(a,null,25,'Recette XP',xp_req);exception when raise_exception then denied:=sqlerrm='Attribution déjà effectuée.';end;
+ if not denied then raise exception 'FAIL duplicate XP';end if;
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ if private.is_admin() then raise exception 'FAIL member role';end if;
+ denied:=false;begin insert into public.club_v2_content(kind,title) values('news','Injection');exception when insufficient_privilege then denied:=true;end;
+ if not denied then raise exception 'FAIL nonadmin insert';end if;
+ denied:=false;begin perform public.club_v2_grant(a,null,500,'Injection',gen_random_uuid());exception when raise_exception then denied:=sqlerrm='Admin requis.';end;
+ if not denied then raise exception 'FAIL grant permissions';end if;
+ denied:=false;begin insert into public.club_v2_activity(user_id,action,period,xp) values(a,'xp','manual',100);exception when insufficient_privilege then denied:=true;end;
+ if not denied then raise exception 'FAIL direct activity insert';end if;
+ insert into public.club_v2_profiles(user_id,bio,theme) values(a,'Recette','or') on conflict(user_id) do update set bio=excluded.bio,theme=excluded.theme;
+ denied:=false;begin insert into public.club_v2_profiles(user_id,bio,theme) values(b,'Injection','or');exception when insufficient_privilege then denied:=true;end;
+ if not denied then raise exception 'FAIL cross user profile';end if;
+ act_id:=public.club_v2_act(shop,'purchase');
+ if (select coalesce(sum(delta),0) from public.club_class_points where user_id=a)<>10 then raise exception 'FAIL debit';end if;
+ if (select count(*) from public.club_class_points where v2_purchase_id=act_id)<>1 then raise exception 'FAIL ledger link';end if;
+ denied:=false;begin perform public.club_v2_act(shop,'purchase');exception when raise_exception then denied:=sqlerrm in ('Action déjà effectuée.','Solde insuffisant.');end;
+ if not denied then raise exception 'FAIL duplicate purchase';end if;
+ denied:=false;begin perform public.club_v2_act(pricey,'purchase');exception when raise_exception then denied:=sqlerrm='Solde insuffisant.';end;
+ if not denied then raise exception 'FAIL insufficient balance';end if;
+ perform public.club_v2_act(poll,'poll',0);
+ denied:=false;begin perform public.club_v2_act(poll,'poll',1);exception when raise_exception then denied:=sqlerrm='Action déjà effectuée.';end;
+ if not denied then raise exception 'FAIL duplicate poll';end if;
+ perform public.club_v2_act(obj,'objective');
+ denied:=false;begin perform public.club_v2_act(obj,'objective');exception when raise_exception then denied:=sqlerrm='Action déjà effectuée.';end;
+ if not denied then raise exception 'FAIL duplicate objective';end if;
+ if (select sum(xp) from public.club_v2_activity where user_id=a)<>35 then raise exception 'FAIL XP';end if;
+ perform * from public.club_v2_season_stats(season);
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ if exists(select 1 from public.club_v2_activity where user_id=a) then raise exception 'FAIL private activity';end if;
+ if exists(select 1 from public.club_v2_profiles where user_id=a) then raise exception 'FAIL private profile';end if;
+ if exists(select 1 from public.club_class_points where user_id=a) then raise exception 'FAIL private points';end if;
+ perform public.club_v2_act(poll,'poll',1);
+ if (select sum(total) from public.club_v2_poll_totals() where content_id=poll)<>2 then raise exception 'FAIL vote aggregate';end if;
+ denied:=false;begin perform public.club_v2_act(shop,'purchase');exception when raise_exception then denied:=sqlerrm='Solde insuffisant.';end;
+ if not denied then raise exception 'FAIL member B insufficient balance';end if;
+ perform set_config('request.jwt.claim.sub',ad::text,true);
+ denied:=false;begin update public.club_v2_content set payload='{"options":["C","D"]}' where id=poll;exception when raise_exception then denied:=sqlerrm like 'Les choix%';end;
+ if not denied then raise exception 'FAIL voting configuration changed';end if;
+ execute 'reset role';execute 'set local role anon';perform set_config('request.jwt.claim.sub','',true);
+ denied:=false;begin perform * from public.club_v2_activity limit 1;exception when insufficient_privilege then denied:=true;end;
+ if not denied then raise exception 'FAIL anonymous read';end if;
+ denied:=false;begin perform public.club_v2_act(shop,'purchase');exception when insufficient_privilege then denied:=true;end;
+ if not denied then raise exception 'FAIL anonymous RPC';end if;
+ execute 'reset role';
+ if (select public from storage.buckets where id='club-v2-gallery') is distinct from false then raise exception 'FAIL public gallery';end if;
+end;
+$test$;
+select 'PASS: RLS, admin, profile, PC debit, duplicate vote/purchase/objective/XP, insufficient PC, season, private gallery' as verification;

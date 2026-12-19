@@ -77,7 +77,7 @@ revoke all on function private.club_v2_validate_content() from public,anon,authe
 create trigger club_v2_validate_content before insert or update on public.club_v2_content for each row execute function private.club_v2_validate_content();
 
 -- Ledger reference enforces one PC debit per purchase even on retries.
-alter table public.club_class_points add column v2_purchase_id uuid references public.club_v2_activity(id) on delete restrict;
+alter table public.club_class_points add column v2_purchase_id uuid references public.club_v2_activity(id) on delete no action deferrable initially deferred;
 alter table public.club_class_points add constraint club_v2_purchase_ledger check(v2_purchase_id is null or (delta<0 and entry_id is null and bet_ticket_id is null));
 create unique index club_v2_purchase_once on public.club_class_points(v2_purchase_id) where v2_purchase_id is not null;
 -- Existing INSERT column grants do not grant clients access to this new reference.
@@ -160,4 +160,38 @@ values('club-v2-gallery','club-v2-gallery',false,52428800,array['image/jpeg','im
 create policy club_v2_gallery_read on storage.objects for select to authenticated using(bucket_id='club-v2-gallery' and ((select private.is_admin()) or exists(select 1 from public.club_v2_content c where c.kind='gallery' and c.active and c.payload->>'path'=name)));
 create policy club_v2_gallery_insert on storage.objects for insert to authenticated with check(bucket_id='club-v2-gallery' and (select private.is_admin()) and (storage.foldername(name))[1]=(select auth.uid())::text);
 create policy club_v2_gallery_delete on storage.objects for delete to authenticated using(bucket_id='club-v2-gallery' and (select private.is_admin()) and not exists(select 1 from public.club_v2_content c where c.kind='gallery' and c.payload->>'path'=name));
+-- Date-bounded season table, based on actual published awards, never raw votes.
+create function private.club_v2_season_stats(p_season uuid)
+returns table(player_id uuid,display_name text,matches_played bigint,top_six bigint,awards_votes bigint)
+language plpgsql stable security definer set search_path='' as $$
+declare c public.club_v2_content%rowtype;
+begin
+ if auth.uid() is null or not exists(select 1 from public.profiles where id=auth.uid()) then raise exception 'Connexion membre requise.';end if;
+ select * into c from public.club_v2_content where id=p_season and kind='season' and (active or private.is_admin());
+ if not found then raise exception 'Saison indisponible.';end if;
+ return query
+ with selected as (
+  select m.id from public.matches m where m.awards_status='published'
+  and (m.starts_at at time zone 'Europe/Paris')::date between (c.payload->>'starts')::date and (c.payload->>'ends')::date
+ ), ranked as (
+  select r.player_id,r.display_name,r.vote_count,row_number() over(partition by s.id order by r.vote_count desc,r.display_name,r.player_id) as place
+  from selected s cross join lateral public.get_match_awards_results(s.id) r
+ )
+ select r.player_id,r.display_name,count(*),count(*) filter(where r.place<=6 and r.vote_count>0),coalesce(sum(r.vote_count),0)::bigint
+ from ranked r group by r.player_id,r.display_name
+ order by count(*) filter(where r.place<=6 and r.vote_count>0) desc,coalesce(sum(r.vote_count),0) desc,r.display_name;
+end;$$;
+revoke all on function private.club_v2_season_stats(uuid) from public,anon,authenticated;
+grant execute on function private.club_v2_season_stats(uuid) to authenticated;
+create function public.club_v2_season_stats(p_season uuid)
+returns table(player_id uuid,display_name text,matches_played bigint,top_six bigint,awards_votes bigint)
+language sql stable security invoker set search_path='' as $$select * from private.club_v2_season_stats(p_season)$$;
+revoke all on function public.club_v2_season_stats(uuid) from public,anon,authenticated;
+grant execute on function public.club_v2_season_stats(uuid) to authenticated;
+
+-- Starting daily objectives (admins may edit or archive them).
+insert into public.club_v2_content(kind,title,body,payload) values
+ ('objective','Passer au vestiaire','Valide ta présence quotidienne.',jsonb_build_object('xp',10,'rule','checkin')),
+ ('objective','Collecter mes 5 PC','Récupère ta récompense gratuite puis valide cet objectif.',jsonb_build_object('xp',10,'rule','reward')),
+ ('objective','Défi du club validé','Fais valider un défi par un administrateur aujourd’hui.',jsonb_build_object('xp',25,'rule','challenge'));
 commit;
