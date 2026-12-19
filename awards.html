@@ -48,7 +48,7 @@ select,input{background:#111;border:1px solid #505057;color:#fff;padding:12px 13
 <link rel="stylesheet" href="./stadium-theme.css">
 <link rel="stylesheet" href="./club-view-mode.css">
 <script src="./club-view-mode.js?v=collections1"></script>
-</head>
+<style>.shop-animated{color:#fff!important;text-shadow:0 0 5px #fff,0 0 12px #ffffff90;animation:shop-glow 2.4s ease-in-out infinite alternate}@keyframes shop-glow{from{text-shadow:0 0 3px #fff,0 0 7px #ffffff90}to{text-shadow:0 0 6px #fff,0 0 13px #fff,0 0 22px #ffffff9e}}@media(prefers-reduced-motion:reduce){.shop-animated{animation:none}}</style></head>
 <body>
 <div class="shell">
 <header><div class="brand">FIVE <span>ROUEN</span> CLUB</div><a class="back" href="./">← RETOUR AU CLUB</a></header>
@@ -116,6 +116,7 @@ const SUPABASE_KEY = "sb_publishable_qT5koXMnrBfZKPV9NOU3bw_cdPHFcZZ";
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 let user = null, isAdmin = false, profile = null, players = [], matches = [], match = null;
+let glowMembers=new Set();let glowSession=null;function playerGlow(p){const uid=p.account_id||players.find(x=>x.id===(p.player_id||p.id))?.account_id;return uid&&glowSession===user?.id&&glowMembers.has(uid)?" shop-animated":"";}
 let roster = [], selected = new Set(), adminRoster = new Set(), existingVote = null, results = [], members = [], ballots = [], proxySelected = new Set();
 const positions = {GK:"GARDIEN",DEF:"DÉFENSEUR",MID:"MILIEU",ATT:"ATTAQUANT"};
 function esc(value){return String(value == null ? "" : value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -135,18 +136,19 @@ async function loadClub(){
  const [adminRes,profileRes,playersRes,matchesRes]=await Promise.all([
   db.rpc("current_user_is_admin"),
   db.from("profiles").select("display_name").eq("id",user.id).maybeSingle(),
-  db.from("players").select("id,display_name,position,photo_path,card_photo_path").order("display_name"),
+  db.from("players").select("id,display_name,position,photo_path,card_photo_path,account_id").order("display_name"),
   db.from("matches").select("id,title,starts_at,venue,format,team_a,team_b,score_a,score_b,status,awards_open,awards_status").eq("status","completed").order("starts_at",{ascending:false})
  ]);
  if(playersRes.error||matchesRes.error){$("emptyState").classList.remove("hidden");$("emptyState").innerHTML="<h2 class='section-title'>Chargement impossible</h2><p class='muted small'>"+esc((playersRes.error||matchesRes.error).message)+"</p>";return;}
  isAdmin=ClubView.effective(adminRes.data===true,user.id);ClubView.mount($("clubViewMode"),adminRes.data===true,user.id);profile=profileRes.data;players=playersRes.data||[];matches=matchesRes.data||[];
+ const glowUid=user.id;try{const cosmetics=await db.rpc("club_shop_cosmetics");if(user?.id===glowUid){glowSession=glowUid;glowMembers=new Set((cosmetics.data||[]).filter(x=>x.effect==='animated').map(x=>x.user_id))}}catch{}
  if(isAdmin){
   const {data:memberRows,error:memberError}=await db.from("profiles").select("id,display_name").order("display_name");
   if(memberError){console.warn("Impossible de charger la liste des membres",memberError);members=[];}
   else members=memberRows||[];
   $("proxyMember").innerHTML="<option value=''>Choisir un membre…</option>"+members.map(m=>"<option value='"+m.id+"'>"+esc(m.display_name||"Membre")+"</option>").join("");
  }
- $("userLabel").textContent=(profile&&profile.display_name?profile.display_name:user.email||"JOUEUR")+(isAdmin?" · ADMIN":"");
+ $("userLabel").classList.toggle("shop-animated",adminRes.data!==true&&glowMembers.has(user.id));$("userLabel").textContent=(profile&&profile.display_name?profile.display_name:user.email||"JOUEUR")+(isAdmin?" · ADMIN":"");
  $("matchSelect").innerHTML=matches.map(m=>"<option value='"+m.id+"'>"+esc(m.title)+" · "+new Date(m.starts_at).toLocaleDateString("fr-FR")+"</option>").join("");
  if(!matches.length){$("emptyState").classList.remove("hidden");$("adminPanel").classList.add("hidden");$("votePanel").classList.add("hidden");$("resultsPanel").classList.add("hidden");return;}
  $("emptyState").classList.add("hidden");
@@ -197,7 +199,7 @@ function renderVotePlayers(){
  $("progressBar").style.width=(selected.size/6*100)+"%";
  $("playerGrid").innerHTML=roster.map(p=>{
   const on=selected.has(p.id),photo=photoUrl(p.card_photo_path||p.photo_path);
-  return "<label class='player "+(on?"selected":"")+"' data-player-card='"+p.id+"'><input type='checkbox' "+(on?"checked":"")+" "+(!canVote?"disabled":"")+"><span class='tick'>"+(on?"✓":"+ ")+"</span><div class='avatar'>"+(photo?"<img src='"+esc(photo)+"' alt=''>":esc(initials(p.display_name)))+"</div><div class='player-name'>"+esc(p.display_name)+"</div><div class='position'>"+esc(positions[p.position]||p.position||"JOUEUR")+"</div></label>";
+  return "<label class='player "+(on?"selected":"")+"' data-player-card='"+p.id+"'><input type='checkbox' "+(on?"checked":"")+" "+(!canVote?"disabled":"")+"><span class='tick'>"+(on?"✓":"+ ")+"</span><div class='avatar'>"+(photo?"<img src='"+esc(photo)+"' alt=''>":esc(initials(p.display_name)))+"</div><div class='player-name"+playerGlow(p)+"'>"+esc(p.display_name)+"</div><div class='position'>"+esc(positions[p.position]||p.position||"JOUEUR")+"</div></label>";
  }).join("");
  $("submitVote").disabled=selected.size!==6;
 }
@@ -209,8 +211,8 @@ async function loadResults(){
   const photo=photoUrl(p.card_photo_path||p.photo_path);
   const image=photo?"<img class='rank-photo' src='"+esc(photo)+"' alt=''>":"<div class='rank-photo'></div>";
   const count=Number(p.vote_count)||0;
-  if(moderate)return "<div class='review-row'><div class='rank-num'>"+(i+1<10?"0":"")+(i+1)+"</div>"+image+"<div class='rank-name'>"+esc(p.display_name)+"<div style='font-size:9px;color:#666;font-weight:600;margin-top:4px'>"+count+" vote"+(count>1?"s":"")+" · ajustement "+(Number(p.manual_adjustment)>0?"+":"")+(Number(p.manual_adjustment)||0)+"</div></div><div class='adjust-controls'><button type='button' data-adjust='-1' data-player='"+p.player_id+"' "+(count<=0?"disabled":"")+" aria-label='Retirer un vote'>−</button><button type='button' data-adjust='1' data-player='"+p.player_id+"' aria-label='Ajouter un vote'>+</button></div></div>";
-  return "<div class='rank'><div class='rank-num'>"+(i+1<10?"0":"")+(i+1)+"</div>"+image+"<div class='rank-name'>"+esc(p.display_name)+"</div><div class='rank-count'>"+count+"<small>VOTE"+(count>1?"S":"")+"</small></div></div>";
+  if(moderate)return "<div class='review-row'><div class='rank-num'>"+(i+1<10?"0":"")+(i+1)+"</div>"+image+"<div class='rank-name"+playerGlow(p)+"'>"+esc(p.display_name)+"<div style='font-size:9px;color:#666;font-weight:600;margin-top:4px'>"+count+" vote"+(count>1?"s":"")+" · ajustement "+(Number(p.manual_adjustment)>0?"+":"")+(Number(p.manual_adjustment)||0)+"</div></div><div class='adjust-controls'><button type='button' data-adjust='-1' data-player='"+p.player_id+"' "+(count<=0?"disabled":"")+" aria-label='Retirer un vote'>−</button><button type='button' data-adjust='1' data-player='"+p.player_id+"' aria-label='Ajouter un vote'>+</button></div></div>";
+  return "<div class='rank'><div class='rank-num'>"+(i+1<10?"0":"")+(i+1)+"</div>"+image+"<div class='rank-name"+playerGlow(p)+"'>"+esc(p.display_name)+"</div><div class='rank-count'>"+count+"<small>VOTE"+(count>1?"S":"")+"</small></div></div>";
  };
  $("rankList").innerHTML=results.map((p,i)=>renderRow(p,i,false)).join("")||"<div class='notice'>Aucun joueur inscrit sur la feuille de match pour le moment.</div>";
  $("moderationList").innerHTML=results.map((p,i)=>renderRow(p,i,true)).join("")||"<div class='notice'>Aucun joueur inscrit sur la feuille de match pour le moment.</div>";

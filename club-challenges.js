@@ -101,7 +101,7 @@
       action(buttons,'Réinitialiser un envoi interrompu',async()=>{if(!confirm('Supprimer un fichier non soumis pour ce défi ?'))return;throwErr(await bucket.remove([model.uid+'/'+c.id+'/proof']));},'secondary');
       p.append(h('small','cc-muted','Photo : 10 Mo max. Vidéo : 50 Mo max. Une participation par joueur ; tous les membres peuvent tenter le défi.'));
     }else p.append(h('p','cc-muted','Les participations sont closes.'));
-    if(!c.archived){const shared=(model.shared||[]).filter(x=>x.challenge_id===c.id);const area=h('div','cc-shared-proofs');area.append(h('h3','','Participations validées · '+shared.length));if(!shared.length)area.append(h('p','cc-muted','Les preuves validées et partagées apparaîtront ici.'));for(const x of shared){const tile=h('div','cc-shared-card');tile.append(h('strong','',x.display_name||'Membre'),h('small','cc-muted',' · '+date(x.reviewed_at)));if(window.FiveClubCommunity){const rank=window.FiveClubCommunity.rankFor(x.user_id);if(rank)tile.append(rank);action(tile,'Profil',async()=>window.FiveClubCommunity.openProfile(x.user_id),'secondary');}showProof(tile,x);area.append(tile)}p.append(area);}
+    if(!c.archived){const shared=(model.shared||[]).filter(x=>x.challenge_id===c.id);const area=h('div','cc-shared-proofs');area.append(h('h3','','Participations validées · '+shared.length));if(!shared.length)area.append(h('p','cc-muted','Les preuves validées et partagées apparaîtront ici.'));for(const x of shared){const tile=h('div','cc-shared-card');const name=h('strong','',x.display_name||'Membre');window.FiveClubShop?.name(name,x.user_id);tile.append(name,h('small','cc-muted',' · '+date(x.reviewed_at)));if(window.FiveClubCommunity){const rank=window.FiveClubCommunity.rankFor(x.user_id);if(rank)tile.append(rank);action(tile,'Profil',async()=>window.FiveClubCommunity.openProfile(x.user_id),'secondary');}showProof(tile,x);area.append(tile)}p.append(area);}
     if(model.admin){
       const ctl=h('div','cc-actions');p.append(ctl);
       action(ctl,'Modifier',async()=>{if(!p.querySelector('.cc-panel'))challengeForm(p,c);},'secondary');
@@ -110,7 +110,7 @@
     parent.append(p);
   }
   function review(parent,e){
-    const p=h('article','cc-challenge');p.append(h('h3','',getName(e.user_id)+' · '+challengeName(e.challenge_id)),h('p','cc-muted',date(e.created_at)+' · '+labels[e.status]+(e.status==='pending'?'':' · '+signed(e.awarded))));
+    const p=h('article','cc-challenge');const name=h('h3','',getName(e.user_id)+' · '+challengeName(e.challenge_id));window.FiveClubShop?.name(name,e.user_id);p.append(name,h('p','cc-muted',date(e.created_at)+' · '+labels[e.status]+(e.status==='pending'?'':' · '+signed(e.awarded))));
     showProof(p,e);
     if(e.status==='pending'){
       const points=field(p,'Points à attribuer / retirer (négatif = retrait)','number',model.challenges.find(c=>c.id===e.challenge_id)?.reward??0,{step:1,min:-100000,max:100000});
@@ -144,7 +144,7 @@
     selectStatus.onchange=paint;paint();
     const balances=panel(admin,'Points de tous les membres');
     for(const [id,name] of [...model.people].sort((a,b)=>a[1].localeCompare(b[1],'fr'))){
-      const line=h('div','cc-member');line.append(h('strong','',name),h('strong','cc-reward',number(total(id))+' PC'));
+      const line=h('div','cc-member');const label=h('strong','',name);window.FiveClubShop?.name(label,id);line.append(label,h('strong','cc-reward',number(total(id))+' PC'));
       const delta=field(line,'Variation (+ ou −)','number','',{min:-100000,max:100000,step:1});
       const reason=field(line,'Motif','text','',{maxLength:1000});
       action(line,'Appliquer',async()=>{const v=Number(delta.value);if(!Number.isInteger(v)||v===0||Math.abs(v)>100000||!reason.value.trim())throw Error('Saisis une variation non nulle et un motif.');if(!confirm('Appliquer '+signed(v)+' à '+name+' ?'))return;throwErr(await db.from('club_class_points').insert({user_id:id,delta:v,reason:reason.value.trim()}));await refresh()});
