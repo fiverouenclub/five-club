@@ -38,6 +38,7 @@ select,input{background:#111;border:1px solid #505057;color:#fff;padding:12px 13
 .hidden{display:none!important}.status{font-size:12px;color:var(--muted);min-height:18px}footer{border-top:1px solid var(--line);padding-top:18px;color:#777;font-size:10px;letter-spacing:1px;text-align:center;margin-top:45px}
 @media(max-width:600px){.shell{width:calc(100% - 22px);padding-top:16px}.hero{padding-top:32px}.panel{padding:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.player{min-height:178px}.avatar{height:82px}.rank{grid-template-columns:30px 42px minmax(0,1fr) 50px;gap:8px;padding:8px}.rank-photo{width:40px;height:44px}.row .btn{flex:1}.brand{font-size:24px}}
 .manual-votes-form{display:grid;grid-template-columns:minmax(150px,1fr) minmax(100px,130px) auto auto;gap:12px;align-items:end;margin:18px 0}.manual-votes-form label{display:grid;gap:6px;color:#c3c4c9;font-size:12px;font-weight:700}.manual-votes-form select,.manual-votes-form input{width:100%;min-width:0}.manual-votes-form .btn{min-height:44px;white-space:nowrap}#moderationPanel{border-color:#647a2d}#adjustStatus{min-height:16px;margin:6px 0}.manual-votes-form .btn:disabled{opacity:.45}@media(max-width:650px){.manual-votes-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.manual-votes-form label{grid-column:1/-1}.manual-votes-form .btn{width:100%}}
+#adminTop6{border:1px solid #799633;background:linear-gradient(125deg,#152214,#161b16 38%,#101312);scroll-margin-top:15px}.top6-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:17px 0}.top6-tile{min-width:0;position:relative;display:grid;grid-template-columns:66px minmax(0,1fr);align-items:center;gap:12px;padding:14px;background:#1a231a;border:1px solid #455444;border-radius:12px}.top6-tile:first-child{border-color:#d5b854;background:linear-gradient(135deg,#3b3619,#1a231a)}.top6-number{position:absolute;top:7px;left:8px;background:#121b12;border:1px solid #516a37;color:var(--lime);font-weight:900;border-radius:7px;padding:3px 7px;font-size:12px}.top6-tile:first-child .top6-number{background:#d5b854;color:#171a10;border-color:#d5b854}.top6-portrait{height:88px;width:66px;display:grid;place-items:center;overflow:hidden;border-radius:7px;background:#121a13;color:#a6c38b;font-size:20px;font-weight:900}.top6-portrait img{width:100%;height:100%;object-fit:cover}.top6-name{font-size:clamp(13px,1.65vw,18px);font-weight:900;overflow-wrap:anywhere;line-height:1.2;color:#fff}.top6-points{display:block;color:var(--lime);font-size:clamp(21px,3vw,34px);line-height:1.1;font-weight:900;margin:5px 0 3px}.top6-points small{font-size:11px;font-weight:700}.top6-detail{font-size:11px;color:#c0cfc0;line-height:1.35;overflow-wrap:anywhere}.top6-copy-label{display:block;color:#e5e9e4;font-weight:800;margin:20px 0 8px}#top6Article{display:block;width:100%;resize:vertical;min-height:180px;border:1px solid #42533d;border-radius:8px;background:#0e170f;color:#e4ebdf;padding:12px;font:14px/1.5 system-ui,sans-serif}.top6-actions{gap:9px;justify-content:flex-start;margin-top:12px}#top6CopyStatus{margin-bottom:0}@media(max-width:830px){.top6-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:490px){.top6-grid{grid-template-columns:1fr;gap:9px}.top6-tile{grid-template-columns:60px minmax(0,1fr);padding:12px}.top6-portrait{width:60px;height:76px}.top6-points{font-size:26px}.top6-actions .btn{flex:1 1 135px}}
 </style>
 
 <link rel="manifest" href="./manifest.webmanifest">
@@ -71,6 +72,15 @@ select,input{background:#111;border:1px solid #505057;color:#fff;padding:12px 13
 <div id="adminRoster" class="admin-grid"></div>
 <div class="row"><span id="adminRosterCount" class="muted small">0 joueur sélectionné</span><button id="saveRoster" class="btn" type="button">Enregistrer la feuille</button></div>
 <div class="row" style="margin-top:16px"><span id="voteState" class="muted small"></span><button id="toggleVote" class="btn secondary" type="button">Clôturer et vérifier</button></div>
+</section>
+<section id="adminTop6" class="panel hidden" aria-labelledby="top6Title">
+ <div class="row"><div><div class="eyebrow">PLAYER AWARDS · ADMINISTRATION</div><h2 class="section-title" id="top6Title">TOP 6 du match</h2></div><span id="top6State" class="tag green"></span></div>
+ <p class="muted small" id="top6Hint"></p>
+ <div id="top6Cards" class="top6-grid"></div>
+ <p id="top6Tie" class="notice hidden"></p>
+ <label for="top6Article" class="small top6-copy-label">Récapitulatif pour ton article</label><textarea id="top6Article" rows="9" readonly aria-label="Récapitulatif du TOP 6"></textarea>
+ <div class="row top6-actions"><button id="copyTop6" type="button" class="btn secondary">Copier le TOP 6</button><button id="top6Adjust" type="button" class="btn secondary">Ajuster les votes</button><button id="top6Publish" type="button" class="btn">Valider et publier</button></div>
+ <p id="top6CopyStatus" class="status" role="status"></p>
 </section>
 <section id="moderationPanel" class="panel hidden">
 <div class="row"><div><div class="eyebrow">CONTRÔLE ADMINISTRATEUR</div><h2 class="section-title">Ajouter ou retirer des votes</h2></div><span class="tag green">VOTES MANUELS</span></div>
@@ -135,6 +145,7 @@ async function boot(){
  await loadClub();
 }
 async function loadClub(){
+ clearTop6();
  const [adminRes,profileRes,playersRes,matchesRes]=await Promise.all([
   db.rpc("current_user_is_admin"),
   db.from("profiles").select("display_name").eq("id",user.id).maybeSingle(),
@@ -159,7 +170,7 @@ async function loadClub(){
 }
 async function loadMatch(id){
  match=matches.find(m=>m.id===id)||null;
- selected=new Set();existingVote=null;results=[];roster=[];proxySelected=new Set();$("moderationList").innerHTML="";$("moderationPanel").classList.add("hidden");
+ selected=new Set();existingVote=null;results=[];roster=[];proxySelected=new Set();$("moderationList").innerHTML="";$("moderationPanel").classList.add("hidden");clearTop6();
  if(!match)return;
  $("matchMeta").textContent=dateLabel(match.starts_at)+" · "+(match.venue||"Terrain à confirmer")+" · "+match.team_a+" "+(match.score_a==null?"-":match.score_a+"–"+match.score_b)+" "+match.team_b;
  const [rosterRes,voteRes]=await Promise.all([
@@ -187,15 +198,15 @@ async function loadMatch(id){
  status("voteStatus",existingVote?"Vote enregistré — impossible de voter une deuxième fois.":"");
  $("resultsTag").textContent=match.awards_status==="published"?"VALIDÉ · OFFICIEL":"RÉSULTATS MASQUÉS";
  renderRoster();renderVotePlayers();
- if(isAdmin)await loadBallots();
  if(isAdmin||match.awards_status==="published")await loadResults();
+ if(isAdmin&&match?.id===id)await loadBallots();
 }
 function renderRoster(){
  if(!isAdmin||!match)return;
  $("adminRoster").innerHTML=players.map(p=>"<label class='admin-player'><input type='checkbox' data-admin-player='"+p.id+"' "+(adminRoster.has(p.id)?"checked":"")+"><span>"+esc(p.display_name)+"</span><small class='muted'>"+esc(positions[p.position]||p.position||"")+"</small></label>").join("");
  $("adminRosterCount").textContent=adminRoster.size+" joueur"+(adminRoster.size>1?"s":"")+" sélectionné"+(adminRoster.size>1?"s":"");
  $("voteState").textContent=match.awards_status==="open"?"Votes ouverts":match.awards_status==="review"?"Votes clôturés · vérification en cours":"Résultats publiés";
- $("toggleVote").textContent=match.awards_status==="open"?"Clôturer et vérifier":match.awards_status==="review"?"Rouvrir les votes":"Votes validés";
+ $("toggleVote").textContent=match.awards_status==="open"?"Clôturer et calculer le TOP 6":match.awards_status==="review"?"Rouvrir les votes":"Votes validés";
  $("toggleVote").disabled=match.awards_status==="published";
 }
 function renderVotePlayers(){
@@ -213,7 +224,7 @@ async function loadResults(){
  const matchId=match.id;
  const {data,error}=await db.rpc("get_match_awards_results",{p_match_id:matchId});
  if(match?.id!==matchId)return;
- if(error){$("rankList").innerHTML="<div class='notice'>Impossible de charger le classement : "+esc(error.message)+"</div>";$("moderationList").innerHTML="";return;}
+ if(error){$("rankList").innerHTML="<div class='notice'>Impossible de charger le classement : "+esc(error.message)+"</div>";$("moderationList").innerHTML="";clearTop6();return;}
  results=data||[];
  const renderRow=(p,i,moderate)=>{
   const photo=photoUrl(p.card_photo_path||p.photo_path);
@@ -224,7 +235,42 @@ async function loadResults(){
  };
  $("rankList").innerHTML=results.map((p,i)=>renderRow(p,i,false)).join("")||"<div class='notice'>Aucun joueur inscrit sur la feuille de match pour le moment.</div>";
  $("moderationList").innerHTML=isAdmin?(results.map((p,i)=>renderRow(p,i,true)).join("")||"<div class='notice'>Aucun joueur inscrit sur la feuille de match pour le moment.</div>"):"";
+ renderTop6();
 }
+function clearTop6(){
+ $("adminTop6").classList.add("hidden");$("top6Cards").innerHTML="";$("top6Article").value="";$("top6Tie").classList.add("hidden");$("top6Tie").textContent="";status("top6CopyStatus","");
+}
+function top6Summary(rows,currentMatch){
+ const selected=rows.slice(0,6),published=currentMatch.awards_status==="published";
+ const heading="🏆 FIVE ROUEN CLUB — TOP 6"+(published?"":" (provisoire)");
+ const matchLine=[currentMatch.title,currentMatch.starts_at?dateLabel(currentMatch.starts_at):""].filter(Boolean).join(" · ");
+ const lines=selected.map((p,i)=>{const count=Number(p.vote_count)||0;return ["🥇","🥈","🥉","4.","5.","6."][i]+" "+p.display_name+" — "+count+" point"+(count===1?"":"s")});
+ return [heading,matchLine,"",...lines].join("\n");
+}
+function renderTop6(){
+ clearTop6();
+ if(!isAdmin||!match||!["review","published"].includes(match.awards_status)||!results.length)return;
+ const published=match.awards_status==="published",top=results.slice(0,6);
+ $("top6State").textContent=published?"OFFICIEL":"À VALIDER";
+ $("top6Hint").textContent=published?"Classement officiel. Chaque choix vaut un point, avec les éventuels ajustements.":"Calcul automatique des points à la clôture : chaque choix vaut un point, les corrections sont incluses. Le classement reste privé tant que tu ne le publies pas.";
+ $("top6Cards").innerHTML=top.map((p,i)=>{
+ const photo=photoUrl(p.card_photo_path||p.photo_path),count=Number(p.vote_count)||0,base=Number(p.base_votes)||0,adj=Number(p.manual_adjustment)||0;
+ return "<article class='top6-tile'><span class='top6-number'>"+(i===0?"★ 1":i+1)+"</span><div class='top6-portrait'>"+(photo?"<img src='"+esc(photo)+"' alt='' loading='lazy'>":esc(initials(p.display_name)))+"</div><div><div class='top6-name"+playerGlow(p)+"'>"+esc(p.display_name)+"</div><strong class='top6-points'>"+count+" <small>PT"+(count===1?"":"S")+"</small></strong><div class='top6-detail'>"+base+" vote"+(base===1?"":"s")+" membre"+(base===1?"":"s")+(adj?" · "+(adj>0?"+":"")+adj+" correction"+(Math.abs(adj)===1?"":"s"):"")+"</div></div></article>";
+ }).join("");
+ const tied=results.length>6&&Number(results[5].vote_count)===Number(results[6].vote_count);
+ if(tied){$("top6Tie").textContent="Égalité à la 6e place : le classement actuel départage les joueurs par ordre alphabétique.";$("top6Tie").classList.remove("hidden")}
+ $("top6Article").value=top6Summary(results,match);
+ $("top6Adjust").classList.toggle("hidden",published);$("top6Publish").classList.toggle("hidden",published);
+ $("adminTop6").classList.remove("hidden");
+}
+$("copyTop6").addEventListener("click",async()=>{
+ if(!isAdmin||!match||!["review","published"].includes(match.awards_status)||!$("top6Article").value)return;
+ const field=$("top6Article");
+ try{await navigator.clipboard.writeText(field.value);status("top6CopyStatus","TOP 6 copié !")}catch{field.focus();field.select();field.setSelectionRange(0,field.value.length);try{if(document.execCommand("copy")){status("top6CopyStatus","TOP 6 copié !");return}}catch{}status("top6CopyStatus","Texte sélectionné : utilise Copier pour le récupérer.")}
+});
+$("top6Adjust").addEventListener("click",()=>{if(isAdmin&&match?.awards_status==="review")$("moderationPanel").scrollIntoView({block:"start"})});
+$("top6Publish").addEventListener("click",()=>{if(isAdmin&&match?.awards_status==="review"&&!$("publishAwards").disabled)$("publishAwards").click()});
+
 async function loadBallots(){
  if(!isAdmin||!match)return;
  $("ballotList").innerHTML="<div class='ballot-empty'>Chargement des votes…</div>";
@@ -326,10 +372,15 @@ $("toggleVote").addEventListener("click",async()=>{
   if(!confirm("Rouvrir les votes ? Les utilisateurs pourront encore voter jusqu’à la prochaine clôture."))return;
   next="open";
  }
- const {error}=await db.rpc("set_match_awards_status",{p_match_id:match.id,p_status:next});
- if(error){alert(error.message);return;}
- match.awards_status=next;match.awards_open=next==="open";matches=matches.map(m=>m.id===match.id?match:m);
- await loadMatch(match.id);
+ const targetId=match.id;
+ $("toggleVote").disabled=true;
+ let response;
+ try{response=await db.rpc("set_match_awards_status",{p_match_id:targetId,p_status:next})}catch(e){if(match?.id===targetId){$("toggleVote").disabled=false;alert("Connexion interrompue. Actualise le match avant de réessayer.")}return}
+ if(response.error){if(match?.id===targetId){$("toggleVote").disabled=false;alert(response.error.message)}return;}
+ matches=matches.map(m=>m.id===targetId?{...m,awards_status:next,awards_open:next==="open"}:m);
+ if(match?.id!==targetId)return;
+ await loadMatch(targetId);
+ if(next==="review"&&isAdmin&&match?.id===targetId&&!$("adminTop6").classList.contains("hidden"))$("adminTop6").scrollIntoView({block:"start"});
 });
 $("proxyMember").addEventListener("change",()=>{
  const voterId=$("proxyMember").value;
