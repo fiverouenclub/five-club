@@ -37,6 +37,7 @@ select,input{background:#111;border:1px solid #505057;color:#fff;padding:12px 13
 .ballot-list{display:grid;gap:10px;margin-top:16px}.ballot-card{background:#111;border:1px solid #34343a;padding:13px}.ballot-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}.ballot-voter{font-size:13px;font-weight:900}.ballot-date{font-size:10px;color:#92929a;text-align:right}.ballot-choices{display:flex;flex-wrap:wrap;gap:6px}.ballot-chip{background:#262a1b;border:1px solid #465326;color:#e5ff83;padding:6px 8px;font-size:10px;font-weight:800}.ballot-empty{padding:14px;background:#111;border:1px dashed #45454b;color:#aaa;font-size:12px}
 .hidden{display:none!important}.status{font-size:12px;color:var(--muted);min-height:18px}footer{border-top:1px solid var(--line);padding-top:18px;color:#777;font-size:10px;letter-spacing:1px;text-align:center;margin-top:45px}
 @media(max-width:600px){.shell{width:calc(100% - 22px);padding-top:16px}.hero{padding-top:32px}.panel{padding:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.player{min-height:178px}.avatar{height:82px}.rank{grid-template-columns:30px 42px minmax(0,1fr) 50px;gap:8px;padding:8px}.rank-photo{width:40px;height:44px}.row .btn{flex:1}.brand{font-size:24px}}
+.manual-votes-form{display:grid;grid-template-columns:minmax(150px,1fr) minmax(100px,130px) auto auto;gap:12px;align-items:end;margin:18px 0}.manual-votes-form label{display:grid;gap:6px;color:#c3c4c9;font-size:12px;font-weight:700}.manual-votes-form select,.manual-votes-form input{width:100%;min-width:0}.manual-votes-form .btn{min-height:44px;white-space:nowrap}#moderationPanel{border-color:#647a2d}#adjustStatus{min-height:16px;margin:6px 0}.manual-votes-form .btn:disabled{opacity:.45}@media(max-width:650px){.manual-votes-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.manual-votes-form label{grid-column:1/-1}.manual-votes-form .btn{width:100%}}
 </style>
 
 <link rel="manifest" href="./manifest.webmanifest">
@@ -71,6 +72,13 @@ select,input{background:#111;border:1px solid #505057;color:#fff;padding:12px 13
 <div class="row"><span id="adminRosterCount" class="muted small">0 joueur sélectionné</span><button id="saveRoster" class="btn" type="button">Enregistrer la feuille</button></div>
 <div class="row" style="margin-top:16px"><span id="voteState" class="muted small"></span><button id="toggleVote" class="btn secondary" type="button">Clôturer et vérifier</button></div>
 </section>
+<section id="moderationPanel" class="panel hidden">
+<div class="row"><div><div class="eyebrow">CONTRÔLE ADMINISTRATEUR</div><h2 class="section-title">Ajouter ou retirer des votes</h2></div><span class="tag green">VOTES MANUELS</span></div>
+<p class="muted small">Choisis un joueur et le nombre de votes à ajouter ou retirer. Les bulletins des membres sont conservés et chaque correction est enregistrée.</p>
+<div class="manual-votes-form"><label for="adjustPlayer">Joueur<select id="adjustPlayer"><option value="">Choisir un joueur…</option></select></label><label for="adjustAmount">Nombre de votes<input id="adjustAmount" type="number" min="1" max="50" step="1" value="1" inputmode="numeric"></label><button id="addManualVotes" class="btn" type="button">+ Ajouter</button><button id="removeManualVotes" class="btn secondary" type="button">− Retirer</button></div><p id="adjustStatus" class="status" role="status"></p><div id="moderationList" class="rank-list"></div>
+<div class="notice">Le classement ne sera visible par les joueurs qu’après ta validation finale. Les corrections sont conservées dans l’historique.</div>
+<div id="publishRow" class="row"><span class="muted small">Vérifie bien le classement avant publication.</span><button id="publishAwards" class="btn" type="button">Valider et publier les résultats</button></div>
+</section>
 <section id="ballotsPanel" class="panel hidden">
 <div class="row"><div><div class="eyebrow">VISIBILITÉ ADMINISTRATEUR</div><h2 class="section-title">Votes reçus</h2></div><span id="ballotCount" class="tag green">0 VOTE</span></div>
 <p class="muted small">Consultation privée : seuls les administrateurs voient qui a voté et les six joueurs sélectionnés par chaque membre. Les joueurs ne voient pas les bulletins des autres.</p>
@@ -88,13 +96,7 @@ select,input{background:#111;border:1px solid #505057;color:#fff;padding:12px 13
 <div class="row"><span id="proxyStatus" class="status"></span><button id="saveProxyVote" class="btn" type="button" disabled>Enregistrer le bulletin</button></div>
 </div>
 </section>
-<section id="moderationPanel" class="panel hidden">
-<div class="row"><div><div class="eyebrow">CONTRÔLE ADMINISTRATEUR</div><h2 class="section-title">Vérification des votes</h2></div><span class="tag green">AVANT VALIDATION</span></div>
-<p class="muted small">Ajuste le total de chaque joueur avec + ou −. Chaque clic ajoute ou retire un vote manuel. Les votes originaux restent conservés.</p>
-<div id="moderationList" class="rank-list"></div>
-<div class="notice">Le classement ne sera visible par les joueurs qu’après ta validation finale. Les corrections sont conservées dans l’historique.</div>
-<div class="row"><span class="muted small">Vérifie bien le classement avant publication.</span><button id="publishAwards" class="btn" type="button">Valider et publier les résultats</button></div>
-</section>
+
 <section id="votePanel" class="panel hidden">
 <div class="row"><div><div class="eyebrow">TON TOP 6</div><h2 class="section-title">Les joueurs du match</h2></div><span id="selectionCount" class="tag green">0 / 6</span></div>
 <p id="voteHint" class="muted small">Sélectionne exactement six joueurs. Chaque compte dispose d'un seul vote par match.</p>
@@ -104,7 +106,7 @@ select,input{background:#111;border:1px solid #505057;color:#fff;padding:12px 13
 </section>
 <section id="resultsPanel" class="panel hidden">
 <div class="row"><div><div class="eyebrow">LE CLASSEMENT</div><h2 class="section-title">Résultats des votes</h2></div><span id="resultsTag" class="tag">EN DIRECT</span></div>
-<p class="muted small">Classement calculé selon le nombre de votes reçus par chaque joueur.</p><div id="rankList" class="rank-list"></div>
+<p class="muted small">Classement calculé à partir des votes des membres, avec les éventuels ajustements administratifs.</p><div id="rankList" class="rank-list"></div>
 </section>
 </main>
 <footer>FIVE ROUEN CLUB · PLAYER AWARDS · FAIR PLAY ONLY</footer>
@@ -157,13 +159,14 @@ async function loadClub(){
 }
 async function loadMatch(id){
  match=matches.find(m=>m.id===id)||null;
- selected=new Set();existingVote=null;results=[];roster=[];proxySelected=new Set();
+ selected=new Set();existingVote=null;results=[];roster=[];proxySelected=new Set();$("moderationList").innerHTML="";$("moderationPanel").classList.add("hidden");
  if(!match)return;
  $("matchMeta").textContent=dateLabel(match.starts_at)+" · "+(match.venue||"Terrain à confirmer")+" · "+match.team_a+" "+(match.score_a==null?"-":match.score_a+"–"+match.score_b)+" "+match.team_b;
  const [rosterRes,voteRes]=await Promise.all([
   db.from("match_players").select("player_id").eq("match_id",id),
   db.from("match_awards_votes").select("id,player_ids").eq("match_id",id).eq("voter_id",user.id).maybeSingle()
  ]);
+ if(match?.id!==id)return;
  if(rosterRes.error||voteRes.error){status("voteStatus",(rosterRes.error||voteRes.error).message);return;}
  const rosterIds=(rosterRes.data||[]).map(x=>x.player_id);
  roster=players.filter(p=>rosterIds.includes(p.id));
@@ -173,7 +176,10 @@ async function loadMatch(id){
  $("adminPanel").classList.toggle("hidden",!isAdmin);
  $("votePanel").classList.toggle("hidden",!match.awards_open||!!existingVote||roster.length<6);
  $("resultsPanel").classList.toggle("hidden",match.awards_status!=="published");
- $("moderationPanel").classList.toggle("hidden",!isAdmin||match.awards_status!=="review");
+ $("moderationPanel").classList.toggle("hidden",!isAdmin||!["open","review"].includes(match.awards_status));
+ $("publishRow").classList.toggle("hidden",match.awards_status!=="review");
+ $("adjustPlayer").innerHTML="<option value=''>Choisir un joueur…</option>"+(isAdmin?roster.map(p=>"<option value='"+esc(p.id)+"'>"+esc(p.display_name)+"</option>").join(""):"");
+ status("adjustStatus","");$("adjustAmount").value="1";
  $("ballotsPanel").classList.toggle("hidden",!isAdmin);
  $("proxyVotePanel").classList.toggle("hidden",!isAdmin||match.awards_status==="published");
  $("voteHint").textContent=existingVote?"Ton vote a bien été enregistré. Merci pour ta participation.":"Sélectionne exactement six joueurs. Chaque compte dispose d'un seul vote par match.";
@@ -204,7 +210,9 @@ function renderVotePlayers(){
  $("submitVote").disabled=selected.size!==6;
 }
 async function loadResults(){
- const {data,error}=await db.rpc("get_match_awards_results",{p_match_id:match.id});
+ const matchId=match.id;
+ const {data,error}=await db.rpc("get_match_awards_results",{p_match_id:matchId});
+ if(match?.id!==matchId)return;
  if(error){$("rankList").innerHTML="<div class='notice'>Impossible de charger le classement : "+esc(error.message)+"</div>";$("moderationList").innerHTML="";return;}
  results=data||[];
  const renderRow=(p,i,moderate)=>{
@@ -215,7 +223,7 @@ async function loadResults(){
   return "<div class='rank'><div class='rank-num'>"+(i+1<10?"0":"")+(i+1)+"</div>"+image+"<div class='rank-name"+playerGlow(p)+"'>"+esc(p.display_name)+"</div><div class='rank-count'>"+count+"<small>VOTE"+(count>1?"S":"")+"</small></div></div>";
  };
  $("rankList").innerHTML=results.map((p,i)=>renderRow(p,i,false)).join("")||"<div class='notice'>Aucun joueur inscrit sur la feuille de match pour le moment.</div>";
- $("moderationList").innerHTML=results.map((p,i)=>renderRow(p,i,true)).join("")||"<div class='notice'>Aucun joueur inscrit sur la feuille de match pour le moment.</div>";
+ $("moderationList").innerHTML=isAdmin?(results.map((p,i)=>renderRow(p,i,true)).join("")||"<div class='notice'>Aucun joueur inscrit sur la feuille de match pour le moment.</div>"):"";
 }
 async function loadBallots(){
  if(!isAdmin||!match)return;
@@ -294,6 +302,9 @@ $("saveRoster").addEventListener("click",async()=>{
  const {count,error:countError}=await db.from("match_awards_votes").select("id",{count:"exact",head:true}).eq("match_id",match.id);
  if(countError){alert(countError.message);return;}
  if(count>0){alert("Des votes ont déjà été déposés. La feuille de match ne peut plus être modifiée.");return;}
+ const {count:adjustmentCount,error:adjustmentError}=await db.from("match_awards_adjustments").select("id",{count:"exact",head:true}).eq("match_id",match.id);
+ if(adjustmentError){alert(adjustmentError.message);return;}
+ if(adjustmentCount>0){alert("Des corrections de votes ont été enregistrées. La feuille de match ne peut plus être modifiée.");return;}
  $("saveRoster").disabled=true;
  const {error:deleteError}=await db.from("match_players").delete().eq("match_id",match.id);
  if(deleteError){alert(deleteError.message);$("saveRoster").disabled=false;return;}
@@ -350,12 +361,29 @@ $("saveProxyVote").addEventListener("click",async()=>{
  status("proxyStatus","Bulletin enregistré au nom de "+voterName+".");
  await loadMatch(match.id);
 });
-$("moderationList").addEventListener("click",async e=>{
- const button=e.target.closest("[data-adjust]");if(!button||!isAdmin||!match||match.awards_status!=="review")return;
- button.disabled=true;
- const {error}=await db.rpc("adjust_match_award_vote",{p_match_id:match.id,p_player_id:button.dataset.player,p_delta:Number(button.dataset.adjust)});
- if(error){alert(error.message);button.disabled=false;return;}
+let adjustmentBusy=false;
+async function adjustVotes(playerId,delta){
+ if(adjustmentBusy||!isAdmin||!match||!["open","review"].includes(match.awards_status))return;
+ if(!roster.some(p=>p.id===playerId)||!Number.isInteger(delta)||delta===0||Math.abs(delta)>50){status("adjustStatus","Choisis un joueur et un nombre entier de 1 à 50.");return;}
+ const matchId=match.id, player=roster.find(p=>p.id===playerId);
+ if(Math.abs(delta)>1&&!confirm((delta>0?"Ajouter ":"Retirer ")+Math.abs(delta)+" votes pour "+player.display_name+" ?"))return;
+ adjustmentBusy=true;
+ $("addManualVotes").disabled=$("removeManualVotes").disabled=true;
+ status("adjustStatus","Enregistrement…");
+ try{
+ const {error}=await db.rpc("adjust_match_award_vote",{p_match_id:matchId,p_player_id:playerId,p_delta:delta});
+ if(match?.id!==matchId||!isAdmin)return;
+ if(error){status("adjustStatus",error.message);return;}
+ status("adjustStatus",(delta>0?"+":"")+delta+" vote(s) pour "+player.display_name+" · enregistré.");
  await loadResults();
+ }catch(e){if(match?.id===matchId)status("adjustStatus","Erreur de connexion. Actualise le classement avant de réessayer.");}
+ finally{adjustmentBusy=false;$("addManualVotes").disabled=$("removeManualVotes").disabled=false;}
+}
+function bulkAdjust(sign){const amount=Number($("adjustAmount").value);if(!Number.isInteger(amount)||amount<1||amount>50){status("adjustStatus","Saisis un nombre entier de 1 à 50.");return;}return adjustVotes($("adjustPlayer").value,sign*amount)}
+$("addManualVotes").addEventListener("click",()=>bulkAdjust(1));
+$("removeManualVotes").addEventListener("click",()=>bulkAdjust(-1));
+$("moderationList").addEventListener("click",e=>{
+ const button=e.target.closest("[data-adjust]");if(button&&!button.disabled)adjustVotes(button.dataset.player,Number(button.dataset.adjust));
 });
 $("publishAwards").addEventListener("click",async()=>{
  if(!isAdmin||!match||match.awards_status!=="review")return;
